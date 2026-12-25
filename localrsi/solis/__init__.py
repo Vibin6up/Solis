@@ -5,6 +5,8 @@ from localrsi.solis.core import (
     RefinementResult,
     SolisCore,
     SolisCoreConfig,
+    VALID_ALPHA_SCHEDULES,
+    compute_alpha_schedule,
     spinors_to_platonic,
     su2_cayley_step,
 )
@@ -66,6 +68,8 @@ __all__ = [
     "RefinementResult",
     "SolisCore",
     "SolisCoreConfig",
+    "VALID_ALPHA_SCHEDULES",
+    "compute_alpha_schedule",
     "SpinorLLGIntegrator",
     "StructuralVocabulary",
     "StructuralWord",

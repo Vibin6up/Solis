@@ -1,0 +1,361 @@
+{
+  "phase": "phase5b_mitosis_memory_capacity_stress",
+  "data_source": "/home/superman66c/Desktop/6upLabs/Building/Qwen4-LoopD/data/teacher_rollouts_t2_df2.bin",
+  "preregistration_sha256": "b6db5556d505d5b914149916e9c5c698eae0908acf7dbe29298ada86a2ebf850",
+  "pca_explained_var_l23": 0.9787201514622703,
+  "real_episode_cosine_stats": {
+    "mean": -0.00322091972653703,
+    "std": 0.06711693015985686,
+    "p50": -0.011969713397819359,
+    "p90": 0.07708002015473879,
+    "max": 0.9459932834449524
+  },
+  "n_anchors": 28,
+  "loads": [
+    32,
+    64,
+    128,
+    256
+  ],
+  "results_by_n": {
+    "32": {
+      "solis_auto_mitosis": {
+        "top1": 1.0,
+        "mean_cosine": 0.9999999938229107,
+        "max_off_target_cos": 0.4391263354680703,
+        "mean_off_target_cos": -0.002218727485082846,
+        "anchor_retention": 0.9999997157289329,
+        "channel_count": 1,
+        "step0_max_diff": 0.0,
+        "memory_mib": 0.5644,
+        "spawn_events": []
+      },
+      "solis_single_channel": {
+        "top1": 1.0,
+        "mean_cosine": 0.9999999938229107,
+        "max_off_target_cos": 0.4391263354680703,
+        "mean_off_target_cos": -0.002218727485082846,
+        "anchor_retention": 0.9999997157289329,
+        "channel_count": 1,
+        "memory_mib": 0.3808
+      },
+      "solis_alphaedit_woodbury": {
+        "top1": 1.0,
+        "mean_cosine": 0.9999999938229107,
+        "max_off_target_cos": 0.4391263354680703,
+        "mean_off_target_cos": -0.002218727485082846,
+        "anchor_retention": 0.9999997157289329,
+        "channel_count": 1,
+        "memory_mib": 0.3808
+      },
+      "naive_hebbian": {
+        "top1": 1.0,
+        "mean_cosine": 0.7616038200490896,
+        "max_off_target_cos": 0.6323928759853403,
+        "mean_off_target_cos": -0.003714178261591294,
+        "anchor_retention": 0.41614001989364624,
+        "memory_mib": 0.125
+      },
+      "matched_mlp": {
+        "top1": 1.0,
+        "mean_cosine": 0.8431808810274366,
+        "max_off_target_cos": 0.6166999775211393,
+        "mean_off_target_cos": 0.002005774304273462,
+        "anchor_retention": 0.16507035493850708,
+        "memory_mib": 0.3787
+      },
+      "solis_surgical_forget": {
+        "target_rel_norm_after": 2.318207492635338e-07,
+        "target_residual_norm": 2.318207492635338e-07,
+        "sibling_mean_cos_to_before": 0.993865966796875,
+        "sibling_min_cos_to_before": 0.965971052646637
+      },
+      "solis_auto_mitosis_surgical_forget": {
+        "channel_id": "ch_0",
+        "target_rel_norm_after": 2.1434748020965344e-07,
+        "target_residual_norm": 2.1434748020965344e-07,
+        "sibling_mean_cos_to_before": 0.993865966796875,
+        "sibling_min_cos_to_before": 0.965971052646637
+      }
+    },
+    "64": {
+      "solis_auto_mitosis": {
+        "top1": 1.0,
+        "mean_cosine": 0.9999999855521986,
+        "max_off_target_cos": 0.4800148690450296,
+        "mean_off_target_cos": -0.003305704468524949,
+        "anchor_retention": 0.9999996709555035,
+        "channel_count": 2,
+        "step0_max_diff": 0.0,
+        "memory_mib": 0.7206,
+        "spawn_events": [
+          {
+            "channel_id": "ch_1",
+            "cycle_idx": 7,
+            "trigger_utilization": 0.56,
+            "prev_channel_episodes": 56,
+            "free_nullspace_dim": 100,
+            "step0_max_diff": 0.0
+          }
+        ]
+      },
+      "solis_single_channel": {
+        "top1": 1.0,
+        "mean_cosine": 0.9999999757528993,
+        "max_off_target_cos": 0.480053329446902,
+        "mean_off_target_cos": -0.0033060388755159274,
+        "anchor_retention": 0.9999996515658722,
+        "channel_count": 1,
+        "memory_mib": 0.3808
+      },
+      "solis_alphaedit_woodbury": {
+        "top1": 1.0,
+        "mean_cosine": 0.9999999757528993,
+        "max_off_target_cos": 0.480053329446902,
+        "mean_off_target_cos": -0.0033060388755159274,
+        "anchor_retention": 0.9999996515658722,
+        "channel_count": 1,
+        "memory_mib": 0.3808
+      },
+      "naive_hebbian": {
+        "top1": 1.0,
+        "mean_cosine": 0.6770489627460439,
+        "max_off_target_cos": 0.5929147130076535,
+        "mean_off_target_cos": -0.00519068932130048,
+        "anchor_retention": 0.10275894403457642,
+        "memory_mib": 0.125
+      },
+      "matched_mlp": {
+        "top1": 1.0,
+        "mean_cosine": 0.7832755458690353,
+        "max_off_target_cos": 0.616206929951473,
+        "mean_off_target_cos": 0.002326964119169311,
+        "anchor_retention": 0.1311916708946228,
+        "memory_mib": 0.3787
+      },
+      "solis_surgical_forget": {
+        "target_rel_norm_after": 2.660691507117008e-07,
+        "target_residual_norm": 2.660691507117008e-07,
+        "sibling_mean_cos_to_before": 0.9948947429656982,
+        "sibling_min_cos_to_before": 0.9659711718559265
+      },
+      "solis_auto_mitosis_surgical_forget": {
+        "channel_id": "ch_0",
+        "target_rel_norm_after": 2.508392640265811e-07,
+        "target_residual_norm": 2.508392640265811e-07,
+        "sibling_mean_cos_to_before": 0.995632529258728,
+        "sibling_min_cos_to_before": 0.9659711122512817
+      }
+    },
+    "128": {
+      "solis_auto_mitosis": {
+        "top1": 1.0,
+        "mean_cosine": 0.9999999835399831,
+        "max_off_target_cos": 0.6298537060641118,
+        "mean_off_target_cos": -0.0022068024057319475,
+        "anchor_retention": 0.9999996759742373,
+        "channel_count": 3,
+        "step0_max_diff": 0.0,
+        "memory_mib": 0.9081,
+        "spawn_events": [
+          {
+            "channel_id": "ch_1",
+            "cycle_idx": 7,
+            "trigger_utilization": 0.56,
+            "prev_channel_episodes": 56,
+            "free_nullspace_dim": 100,
+            "step0_max_diff": 0.0
+          },
+          {
+            "channel_id": "ch_2",
+            "cycle_idx": 14,
+            "trigger_utilization": 0.56,
+            "prev_channel_episodes": 56,
+            "free_nullspace_dim": 100,
+            "step0_max_diff": 0.0
+          }
+        ]
+      },
+      "solis_single_channel": {
+        "top1": 0.953125,
+        "mean_cosine": 0.848833926862194,
+        "max_off_target_cos": 0.6260617317061251,
+        "mean_off_target_cos": -0.0023276815827771697,
+        "anchor_retention": 0.4791310429573059,
+        "channel_count": 1,
+        "memory_mib": 0.3808
+      },
+      "solis_alphaedit_woodbury": {
+        "top1": 0.953125,
+        "mean_cosine": 0.848833926862194,
+        "max_off_target_cos": 0.6260617317061251,
+        "mean_off_target_cos": -0.0023276815827771697,
+        "anchor_retention": 0.4791310429573059,
+        "channel_count": 1,
+        "memory_mib": 0.3808
+      },
+      "naive_hebbian": {
+        "top1": 0.9765625,
+        "mean_cosine": 0.5799920944155907,
+        "max_off_target_cos": 0.6331972009710699,
+        "mean_off_target_cos": -0.0030365297647339507,
+        "anchor_retention": 0.0,
+        "memory_mib": 0.125
+      },
+      "matched_mlp": {
+        "top1": 0.96875,
+        "mean_cosine": 0.7035630649700467,
+        "max_off_target_cos": 0.7932013832208714,
+        "mean_off_target_cos": -0.0005103380117618763,
+        "anchor_retention": 0.15999901294708252,
+        "memory_mib": 0.3787
+      },
+      "solis_surgical_forget": {
+        "target_rel_norm_after": 5.526273412215232e-07,
+        "target_residual_norm": 5.526273412215232e-07,
+        "sibling_mean_cos_to_before": 0.9949160814285278,
+        "sibling_min_cos_to_before": 0.9676122069358826
+      },
+      "solis_auto_mitosis_surgical_forget": {
+        "channel_id": "ch_0",
+        "target_rel_norm_after": 2.508392640265811e-07,
+        "target_residual_norm": 2.508392640265811e-07,
+        "sibling_mean_cos_to_before": 0.9978335499763489,
+        "sibling_min_cos_to_before": 0.9659711122512817
+      }
+    },
+    "256": {
+      "solis_auto_mitosis": {
+        "top1": 1.0,
+        "mean_cosine": 0.9999999831773176,
+        "max_off_target_cos": 0.9438753197299575,
+        "mean_off_target_cos": -0.0034927620939938933,
+        "anchor_retention": 0.999999676302906,
+        "channel_count": 5,
+        "step0_max_diff": 0.0,
+        "memory_mib": 1.2831,
+        "spawn_events": [
+          {
+            "channel_id": "ch_1",
+            "cycle_idx": 7,
+            "trigger_utilization": 0.56,
+            "prev_channel_episodes": 56,
+            "free_nullspace_dim": 100,
+            "step0_max_diff": 0.0
+          },
+          {
+            "channel_id": "ch_2",
+            "cycle_idx": 14,
+            "trigger_utilization": 0.56,
+            "prev_channel_episodes": 56,
+            "free_nullspace_dim": 100,
+            "step0_max_diff": 0.0
+          },
+          {
+            "channel_id": "ch_3",
+            "cycle_idx": 21,
+            "trigger_utilization": 0.56,
+            "prev_channel_episodes": 56,
+            "free_nullspace_dim": 100,
+            "step0_max_diff": 0.0
+          },
+          {
+            "channel_id": "ch_4",
+            "cycle_idx": 28,
+            "trigger_utilization": 0.56,
+            "prev_channel_episodes": 56,
+            "free_nullspace_dim": 100,
+            "step0_max_diff": 0.0
+          }
+        ]
+      },
+      "solis_single_channel": {
+        "top1": 0.94921875,
+        "mean_cosine": 0.5912629593615923,
+        "max_off_target_cos": 0.8828094408114651,
+        "mean_off_target_cos": -0.0021202285562479588,
+        "anchor_retention": 0.04512643814086914,
+        "channel_count": 1,
+        "memory_mib": 0.3808
+      },
+      "solis_alphaedit_woodbury": {
+        "top1": 0.94921875,
+        "mean_cosine": 0.5912629593615923,
+        "max_off_target_cos": 0.8828094408114651,
+        "mean_off_target_cos": -0.0021202285562479588,
+        "anchor_retention": 0.04512643814086914,
+        "channel_count": 1,
+        "memory_mib": 0.3808
+      },
+      "naive_hebbian": {
+        "top1": 0.859375,
+        "mean_cosine": 0.48963462405148683,
+        "max_off_target_cos": 0.5791675953985826,
+        "mean_off_target_cos": -0.0015989773996984073,
+        "anchor_retention": 0.0,
+        "memory_mib": 0.125
+      },
+      "matched_mlp": {
+        "top1": 0.9609375,
+        "mean_cosine": 0.6258684751868031,
+        "max_off_target_cos": 0.9128177552408818,
+        "mean_off_target_cos": -0.0014774471448439955,
+        "anchor_retention": 0.1438533067703247,
+        "memory_mib": 0.3787
+      },
+      "solis_surgical_forget": {
+        "target_rel_norm_after": 1.9467485401492013e-07,
+        "target_residual_norm": 1.9467485401492013e-07,
+        "sibling_mean_cos_to_before": 0.9949928522109985,
+        "sibling_min_cos_to_before": 0.9595227241516113
+      },
+      "solis_auto_mitosis_surgical_forget": {
+        "channel_id": "ch_0",
+        "target_rel_norm_after": 2.508392640265811e-07,
+        "target_residual_norm": 2.508392640265811e-07,
+        "sibling_mean_cos_to_before": 0.9989209771156311,
+        "sibling_min_cos_to_before": 0.9659711122512817
+      }
+    }
+  },
+  "preregistered_predictions": [
+    {
+      "id": "M1_auto_mitosis_anchor_retention_all_loads",
+      "condition": "solis_auto_mitosis achieves anchor_retention >= 0.999 at all loads N = 32, 64, 128, 256",
+      "passed": true,
+      "observed": "N=32:100.0000% | N=64:100.0000% | N=128:100.0000% | N=256:100.0000%"
+    },
+    {
+      "id": "M2_auto_mitosis_top1_and_beats_single_channel",
+      "condition": "solis_auto_mitosis achieves top-1 >= 0.99 at N = 32, 64, 128, 256 and strictly beats solis_single_channel on anchor_retention at N = 128 and N = 256",
+      "passed": true,
+      "observed": "N=32:am_top1=100.0%_ret=100.00%_vs_sc_ret=100.00% | N=64:am_top1=100.0%_ret=100.00%_vs_sc_ret=100.00% | N=128:am_top1=100.0%_ret=100.00%_vs_sc_ret=47.91% | N=256:am_top1=100.0%_ret=100.00%_vs_sc_ret=4.51%"
+    },
+    {
+      "id": "M3_auto_mitosis_step0_equivalence_and_budget",
+      "condition": "step0_max_diff == 0.0 across all spawns/loads, channel_count > 1 by N = 128, and memory_mib < 50.0 at N = 256",
+      "passed": true,
+      "observed": "max_step0=0.0e+00 | ch@128=3 ch@256=5 | mem@256=1.2831 MiB"
+    },
+    {
+      "id": "M4_auto_mitosis_beats_hebbian_and_mlp_retention",
+      "condition": "solis_auto_mitosis strictly beats both naive_hebbian and matched_mlp on anchor_retention at all loads N = 32, 64, 128, 256",
+      "passed": true,
+      "observed": "N=32:am=100.00%>hebb=41.61%,mlp=16.51% | N=64:am=100.00%>hebb=10.28%,mlp=13.12% | N=128:am=100.00%>hebb=0.00%,mlp=16.00% | N=256:am=100.00%>hebb=0.00%,mlp=14.39%"
+    },
+    {
+      "id": "C5_surgical_forget_rel_norm_at_n32_n64",
+      "condition": "At N = 32 and N = 64, both solis_single_channel and solis_auto_mitosis achieve target_rel_norm_after < 1e-5 and sibling_mean_cos_to_before >= 0.99",
+      "passed": true,
+      "observed": "SC N32 rel=2.32e-07 sib=0.9939 N64 rel=2.66e-07 sib=0.9949 | AM N32 rel=2.14e-07 sib=0.9939 N64 rel=2.51e-07 sib=0.9956"
+    }
+  ],
+  "predictions_passed": [
+    "M1_auto_mitosis_anchor_retention_all_loads",
+    "M2_auto_mitosis_top1_and_beats_single_channel",
+    "M3_auto_mitosis_step0_equivalence_and_budget",
+    "M4_auto_mitosis_beats_hebbian_and_mlp_retention",
+    "C5_surgical_forget_rel_norm_at_n32_n64"
+  ],
+  "predictions_failed": []
+}

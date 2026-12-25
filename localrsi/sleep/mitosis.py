@@ -23,6 +23,8 @@ from typing import Any
 import torch
 from torch import Tensor
 
+from localrsi.sleep.surprise_gate import GateDecision, SurpriseEvent, SurpriseGate
+from localrsi.sleep.woodbury_imprint import fit_complex_alphaedit_woodbury
 from localrsi.solis.core import RefinementResult, SolisCore
 
 
@@ -390,4 +392,370 @@ class MitosisManager:
         self.core._invalidate_cpu_cache()
 
 
-__all__ = ["MitosisChannel", "MitosisManager"]
+@dataclass
+class RoutedMitosisChannel:
+    """A routed holographic channel initialized from ``anchor_field_base``.
+
+    All channels preserve protected anchors via exact AlphaEdit nullspace projection,
+    while scaling episodic capacity linearly across ``ℂ^D`` channel boundaries.
+    """
+
+    channel_id: str
+    field: Tensor  # [d_v, d_k] complex64
+    episode_keys: Tensor | None = None  # [d_k, n_ep] complex64 unit columns
+    g_coupling: float = 0.0
+    created_cycle: int = 0
+    active: bool = True
+    is_base_alias: bool = False
+
+    @property
+    def episode_count(self) -> int:
+        return 0 if self.episode_keys is None else int(self.episode_keys.shape[1])
+
+    def memory_bytes(self) -> int:
+        total = 0 if self.is_base_alias else self.field.numel() * self.field.element_size()
+        if self.episode_keys is not None:
+            total += self.episode_keys.numel() * self.episode_keys.element_size()
+        return int(total)
+
+
+class AutoMitosisConsolidator:
+    """Automatic Nullspace Mitosis consolidator triggered at ~50% nullspace utilization.
+
+    Channel 0 aliases ``core.holographic.field[slow_band]``. Whenever the active
+    channel reaches ``utilization_threshold`` of the free anchor nullspace (or
+    cannot accommodate the incoming batch with margin), a daughter channel is
+    spawned initialized to the frozen anchor operator with ``g_coupling = 0.0``.
+    Exact ``0.0`` Step-0 equivalence is verified before activating the daughter
+    channel and consolidating the incoming batch strictly inside the AlphaEdit
+    nullspace of ``K_anchor`` plus that channel's own episodes.
+    """
+
+    def __init__(
+        self,
+        core: SolisCore,
+        surprise_gate: SurpriseGate | None = None,
+        fast_band: int = 0,
+        slow_band: int = 2,
+        utilization_threshold: float = 0.50,
+        batch_margin: int = 8,
+        mu: float = 1e-4,
+        lam: float = 50.0,
+        nullspace_rtol: float = 1e-6,
+    ) -> None:
+        if not (0.0 < utilization_threshold <= 1.0):
+            raise ValueError(
+                f"utilization_threshold must be in (0, 1], got {utilization_threshold}."
+            )
+        self.core = core
+        self.surprise_gate = surprise_gate if surprise_gate is not None else SurpriseGate()
+        self.fast_band = int(fast_band)
+        self.slow_band = int(slow_band)
+        self.utilization_threshold = float(utilization_threshold)
+        self.batch_margin = int(batch_margin)
+        self.mu = float(mu)
+        self.lam = float(lam)
+        self.nullspace_rtol = float(nullspace_rtol)
+
+        self._protected_keys_c: Tensor | None = None  # [d_k, N_anc] complex64
+        self._anchor_rank: int = 0
+        self._anchor_field_base: Tensor | None = None
+        self._cycle_idx: int = 0
+        self.channels: list[RoutedMitosisChannel] = [
+            RoutedMitosisChannel(
+                channel_id="ch_0",
+                field=self.core.holographic.field[self.slow_band],
+                episode_keys=None,
+                g_coupling=1.0,
+                created_cycle=0,
+                active=True,
+                is_base_alias=True,
+            )
+        ]
+        self.spawn_events: list[dict[str, Any]] = []
+
+    @property
+    def device(self) -> torch.device:
+        return self.core.holographic.field.device
+
+    @property
+    def free_nullspace_dim(self) -> int:
+        return max(1, self.core.complex_dim - self._anchor_rank)
+
+    @property
+    def channel_count(self) -> int:
+        return len(self.channels)
+
+    @property
+    def active_channel(self) -> RoutedMitosisChannel:
+        return self.channels[-1]
+
+    @property
+    def max_step0_diff(self) -> float:
+        if not self.spawn_events:
+            return 0.0
+        return float(max(ev["step0_max_diff"] for ev in self.spawn_events))
+
+    def channel_utilization(self, ch: RoutedMitosisChannel | None = None) -> float:
+        target = self.active_channel if ch is None else ch
+        return float(target.episode_count) / float(self.free_nullspace_dim)
+
+    def capture_anchor_baseline(self) -> None:
+        """Snapshot ``core.holographic.field[slow_band]`` as the anchor template for daughter channels."""
+        self._anchor_field_base = self.core.holographic.field[self.slow_band].detach().clone()
+
+    def register_protected_keys(self, keys: Tensor) -> int:
+        """Register protected anchor keys and snapshot the anchor operator baseline."""
+        z = _isometric_pack_unit(keys, device=self.device, eps=self.core.config.eps)
+        cols = z.unsqueeze(1) if z.ndim == 1 else z.T.contiguous()
+        if cols.shape[0] != self.core.complex_dim:
+            raise ValueError(
+                f"Expected key complex_dim={self.core.complex_dim}, got {cols.shape[0]}."
+            )
+        if self._protected_keys_c is None:
+            self._protected_keys_c = cols.detach().clone()
+        else:
+            self._protected_keys_c = torch.cat([self._protected_keys_c, cols.detach()], dim=1)
+
+        sv = torch.linalg.svdvals(self._protected_keys_c.to(dtype=torch.complex128))
+        sv_max = float(sv[0].item()) if sv.numel() > 0 else 0.0
+        self._anchor_rank = int((sv > (self.nullspace_rtol * max(sv_max, 1e-12))).sum().item())
+        self.capture_anchor_baseline()
+        return int(self._protected_keys_c.shape[1])
+
+    def online_wake_step(self, event: SurpriseEvent) -> GateDecision:
+        """Evaluate ``event`` via ``SurpriseGate`` and write one-shot delta to fast band."""
+        decision = self.surprise_gate.evaluate(event, core=self.core)
+        if not decision.admitted:
+            return decision
+        z_k = _isometric_pack_unit(event.key, device=self.device, eps=self.core.config.eps)
+        z_v = _isometric_pack_unit(event.expected_value, device=self.device, eps=self.core.config.eps)
+        if z_k.ndim != 1 or z_v.ndim != 1:
+            raise ValueError("online_wake_step expects single key and value vectors.")
+        self.core.holographic.write(z_k, z_v, dt=0.0, bands=[self.fast_band])
+        self.core._invalidate_cpu_cache()
+        return decision
+
+    def _active_routed_channels(self) -> list[RoutedMitosisChannel]:
+        return [ch for ch in self.channels if ch.active and ch.g_coupling != 0.0]
+
+    def _route_indices(self, z_q: Tensor) -> list[tuple[RoutedMitosisChannel, Tensor]]:
+        """Assign each query in ``[B, d_k]`` to the active channel with max ``Re(k^H q)``."""
+        routed = self._active_routed_channels()
+        b_sz = z_q.shape[0]
+        if not routed:
+            return [(self.channels[0], torch.arange(b_sz, device=z_q.device))]
+
+        candidates = [ch for ch in routed if ch.episode_keys is not None and ch.episode_keys.shape[1] > 0]
+        if not candidates:
+            return [(routed[0], torch.arange(b_sz, device=z_q.device))]
+
+        q_re = z_q.real
+        q_im = z_q.imag
+        scores = torch.empty((len(candidates), b_sz), device=z_q.device, dtype=torch.float32)
+        for ci, ch in enumerate(candidates):
+            assert ch.episode_keys is not None
+            k_re = ch.episode_keys.real
+            k_im = ch.episode_keys.imag
+            sim = q_re @ k_re + q_im @ k_im  # [B, n_ep]
+            scores[ci] = sim.max(dim=1).values
+
+        best_idx = scores.argmax(dim=0)  # [B]
+        assignments: list[tuple[RoutedMitosisChannel, Tensor]] = []
+        for ci, ch in enumerate(candidates):
+            idxs = torch.nonzero(best_idx == ci, as_tuple=False).squeeze(-1)
+            if idxs.numel() > 0:
+                assignments.append((ch, idxs))
+        return assignments
+
+    def read(self, keys: Tensor) -> Tensor:
+        """Content-addressed readout across active routed channels (exact ``0.0`` diff when ``g=0``)."""
+        z_k = _isometric_pack_unit(keys, device=self.device, eps=self.core.config.eps)
+        single = z_k.ndim == 1
+        z_q = z_k.unsqueeze(0) if single else z_k
+        d_v = self.core.holographic.val_dim
+        out = torch.empty((z_q.shape[0], d_v), device=z_q.device, dtype=torch.complex64)
+        for ch, idxs in self._route_indices(z_q):
+            out[idxs] = z_q[idxs] @ ch.field.T
+        return out.squeeze(0) if single else out
+
+    def _collect_probe_keys_complex(self) -> Tensor | None:
+        parts: list[Tensor] = []
+        if self._protected_keys_c is not None and self._protected_keys_c.shape[1] > 0:
+            parts.append(self._protected_keys_c)
+        for ch in self.channels:
+            if ch.episode_keys is not None and ch.episode_keys.shape[1] > 0:
+                parts.append(ch.episode_keys)
+        if not parts:
+            return None
+        return torch.cat(parts, dim=1).T.contiguous()  # [N_probe, d_k]
+
+    def spawn_daughter_channel(self) -> RoutedMitosisChannel:
+        """Spawn a zero-coupled (``g_coupling = 0.0``) daughter channel from the anchor baseline."""
+        if self._anchor_field_base is None:
+            self.capture_anchor_baseline()
+        assert self._anchor_field_base is not None
+        new_id = f"ch_{len(self.channels)}"
+        daughter = RoutedMitosisChannel(
+            channel_id=new_id,
+            field=self._anchor_field_base.detach().clone(),
+            episode_keys=None,
+            g_coupling=0.0,
+            created_cycle=int(self._cycle_idx),
+            active=True,
+            is_base_alias=False,
+        )
+        self.channels.append(daughter)
+        return daughter
+
+    def _should_auto_spawn(self, incoming_count: int) -> bool:
+        ch = self.active_channel
+        if ch.episode_count == 0:
+            return False
+        free = self.free_nullspace_dim
+        if (float(ch.episode_count) / float(free)) >= self.utilization_threshold:
+            return True
+        if ch.episode_count + incoming_count > max(1, free - self.batch_margin):
+            return True
+        return False
+
+    def consolidate_sleep(self) -> dict[str, Any]:
+        """Consolidate drained Wake episodes, spawning a daughter channel if near saturation."""
+        drained = self.surprise_gate.drain()
+        if not drained:
+            return {
+                "cycle_idx": self._cycle_idx,
+                "episodes_consolidated": 0,
+                "channel_id": self.active_channel.channel_id,
+                "channel_count": self.channel_count,
+                "spawned": False,
+                "step0_max_diff": 0.0,
+                "bg_retention": 1.0,
+            }
+
+        k_cols = torch.stack(
+            [_isometric_pack_unit(ev.key, device=self.device, eps=self.core.config.eps) for ev, _ in drained],
+            dim=1,
+        )
+        v_cols = torch.stack(
+            [_isometric_pack_unit(ev.expected_value, device=self.device, eps=self.core.config.eps) for ev, _ in drained],
+            dim=1,
+        )
+        n_in = int(k_cols.shape[1])
+        spawned = False
+        step0_max_diff = 0.0
+
+        if self._should_auto_spawn(n_in):
+            prev_ch = self.active_channel
+            prev_util = self.channel_utilization(prev_ch)
+            prev_eps = prev_ch.episode_count
+            probe_z = self._collect_probe_keys_complex()
+            pre_out = self.read(probe_z) if probe_z is not None else None
+
+            daughter = self.spawn_daughter_channel()
+            spawned = True
+
+            # Verify exact Step-0 equivalence while g_coupling == 0.0.
+            if probe_z is not None and pre_out is not None:
+                post_out = self.read(probe_z)
+                step0_max_diff = float((post_out - pre_out).abs().max().item())
+            if step0_max_diff != 0.0:
+                raise RuntimeError(
+                    f"Auto-mitosis Step-0 equivalence violated on {daughter.channel_id}: "
+                    f"max_diff={step0_max_diff:.3e}"
+                )
+            self.spawn_events.append(
+                {
+                    "channel_id": daughter.channel_id,
+                    "cycle_idx": int(self._cycle_idx),
+                    "trigger_utilization": round(prev_util, 4),
+                    "prev_channel_episodes": int(prev_eps),
+                    "free_nullspace_dim": int(self.free_nullspace_dim),
+                    "step0_max_diff": step0_max_diff,
+                }
+            )
+            daughter.g_coupling = 1.0
+
+        ch = self.active_channel
+        protect_parts: list[Tensor] = []
+        if self._protected_keys_c is not None and self._protected_keys_c.shape[1] > 0:
+            protect_parts.append(self._protected_keys_c)
+        if ch.episode_keys is not None and ch.episode_keys.shape[1] > 0:
+            protect_parts.append(ch.episode_keys)
+        k_protect = torch.cat(protect_parts, dim=1) if protect_parts else None
+
+        with torch.no_grad():
+            delta, metrics = fit_complex_alphaedit_woodbury(
+                field_mat=ch.field,
+                k_edit=k_cols,
+                v_target=v_cols,
+                k_protect=k_protect,
+                mu=self.mu,
+                lam=self.lam,
+                nullspace_rtol=self.nullspace_rtol,
+            )
+            ch.field.add_(delta)
+
+        if ch.episode_keys is None:
+            ch.episode_keys = k_cols.detach().clone()
+        else:
+            ch.episode_keys = torch.cat([ch.episode_keys, k_cols.detach()], dim=1)
+
+        if ch.is_base_alias:
+            self.core._invalidate_cpu_cache()
+        self._cycle_idx += 1
+
+        return {
+            "cycle_idx": self._cycle_idx,
+            "episodes_consolidated": n_in,
+            "channel_id": ch.channel_id,
+            "channel_count": self.channel_count,
+            "channel_utilization": self.channel_utilization(ch),
+            "spawned": spawned,
+            "step0_max_diff": step0_max_diff,
+            "edit_reduction": float(metrics["edit_reduction"]),
+            "bg_retention": float(metrics["bg_retention"]),
+            "used_nullspace_dim": int(metrics["used_nullspace_dim"]),
+        }
+
+    def forget_episode(self, key: Tensor) -> dict[str, Any]:
+        """Surgically unbind ``key`` inside its owning channel without touching siblings or routing."""
+        z_k = _isometric_pack_unit(key, device=self.device, eps=self.core.config.eps)
+        if z_k.ndim != 1:
+            raise ValueError("forget_episode expects a single key vector.")
+        ch, _ = self._route_indices(z_k.unsqueeze(0))[0]
+        with torch.no_grad():
+            cur_v = ch.field @ z_k
+            before_norm = float(torch.linalg.vector_norm(cur_v).item())
+            ch.field.sub_(torch.outer(cur_v, z_k.conj()))
+            after_v = ch.field @ z_k
+            residual_norm = float(torch.linalg.vector_norm(after_v).item())
+        if ch.is_base_alias:
+            self.core._invalidate_cpu_cache()
+        return {
+            "channel_id": ch.channel_id,
+            "before_norm": before_norm,
+            "residual_norm": residual_norm,
+            "relative_norm": residual_norm / max(before_norm, 1e-12),
+        }
+
+    def memory_bytes(self) -> int:
+        total = self.core.memory_bytes()
+        for ch in self.channels:
+            total += ch.memory_bytes()
+        if self._anchor_field_base is not None:
+            total += self._anchor_field_base.numel() * self._anchor_field_base.element_size()
+        if self._protected_keys_c is not None:
+            total += self._protected_keys_c.numel() * self._protected_keys_c.element_size()
+        return int(total)
+
+    def memory_mib(self) -> float:
+        return self.memory_bytes() / (1024.0 * 1024.0)
+
+
+__all__ = [
+    "AutoMitosisConsolidator",
+    "MitosisChannel",
+    "MitosisManager",
+    "RoutedMitosisChannel",
+]
