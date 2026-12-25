@@ -6,11 +6,14 @@ Checks every core invariant without invoking slow subprocess builds:
 - ``anchor_retention_ge_99_9pct``: AlphaEdit+Woodbury (or active mitosis) retains anchors.
 - ``dark_memory_k8_beats_controls``: ``K=8`` phase-locking beats static and ``gamma=0``.
 - ``lean_zero_sorry``: zero ``sorry``/``admit`` across all ``lean/SolisInvariants/*.lean``.
-- ``within_5s_budget``: entire battery completes under ``budget_s`` (default 5.0s).
+- ``lean_spec_lock_intact``: ``SPEC_LOCK.json`` is present and matches locked hashes (never ``PASS`` when missing).
+- ``lean_proof_build_verified`` (``--release`` only): runs ``verify_anti_vacuity(strict_file_hash=True)`` and confirms built ``.olean`` artifacts exist.
+- ``within_5s_budget``: entire fast Python battery completes under ``budget_s`` (default 5.0s).
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import time
@@ -133,6 +136,19 @@ def _check_dark_memory_k8() -> tuple[bool, dict[str, float]]:
     }
 
 
+def _missing_locked_oleans(lean_gate: LeanGate) -> list[str]:
+    lock_data = json.loads(lean_gate.spec_lock_path.read_text(encoding="utf-8"))
+    locked_modules = lock_data.get("modules", {})
+    lib_dir = lean_gate.project_dir / ".lake" / "build" / "lib"
+    missing: list[str] = []
+    for fname in sorted(locked_modules):
+        mod_name = Path(fname).stem
+        olean_path = lib_dir / f"{mod_name}.olean"
+        if not olean_path.is_file():
+            missing.append(f"{mod_name}.olean")
+    return missing
+
+
 def run_regression_battery(
     core: SolisCore | None = None,
     protected_keys: Tensor | None = None,
@@ -140,8 +156,17 @@ def run_regression_battery(
     mitosis: MitosisManager | None = None,
     lean_project_dir: str | Path = Path("lean/SolisInvariants"),
     budget_s: float = 5.0,
+    release: bool = False,
 ) -> dict[str, Any]:
-    """Execute the fast (<5s) Solis Core regression battery and return metrics + gates."""
+    """Execute the Solis Core regression battery and return metrics, statuses, and gates.
+
+    In fast dev mode (``release=False``), a missing ``SPEC_LOCK.json`` is reported
+    explicitly as ``UNVERIFIED`` (failing ``lean_spec_lock_intact``), and the Lean
+    proof build is reported explicitly as ``SKIPPED`` / ``UNVERIFIED``.
+    In release mode (``release=True``), ``SPEC_LOCK.json`` must be present and
+    match verified ``lake build`` + anti-vacuity proof evidence and ``.olean``
+    artifacts.
+    """
     t0 = time.perf_counter()
     target_core = core if core is not None else SolisCore(SolisCoreConfig(platonic_dim=256))
 
@@ -153,18 +178,68 @@ def run_regression_battery(
         anchor_baseline=anchor_baseline,
     )
     dm_ok, dm_metrics = _check_dark_memory_k8()
+
     lean_gate = LeanGate(lean_project_dir)
-    sorry_hits = lean_gate.scan_for_sorry()
-    lean_ok = len(sorry_hits) == 0
-    if lean_gate.spec_lock_path.is_file():
-        lock_ok, lock_errors = lean_gate.verify_spec_lock()
+    lean_files = [
+        p for p in sorted(lean_gate.project_dir.glob("*.lean")) if p.name != "lakefile.lean"
+    ]
+    sorry_hits = lean_gate.scan_for_sorry() if lean_files else []
+    if not lean_files:
+        lean_ok = False
+        lean_sorry_status = "UNVERIFIED"
     else:
-        lock_ok, lock_errors = True, []
+        lean_ok = len(sorry_hits) == 0
+        lean_sorry_status = "PASS" if lean_ok else "FAIL"
+
+    lock_exists = lean_gate.spec_lock_path.is_file()
+    if not lock_exists:
+        lock_ok = False
+        lock_errors = [f"SPEC_LOCK.json missing at {lean_gate.spec_lock_path}"]
+        lock_status = "UNVERIFIED"
+    else:
+        lock_ok, lock_errors = lean_gate.verify_spec_lock(strict_file_hash=release)
+        lock_status = "PASS" if lock_ok else "FAIL"
+
+    python_elapsed_s = time.perf_counter() - t0
+    budget_ok = python_elapsed_s < budget_s
+
+    proof_build_ok: bool | None
+    proof_build_errors: list[str] = []
+    missing_oleans: list[str] = []
+    av_report: dict[str, Any] | None = None
+    lean_note = ""
+
+    if not release:
+        proof_build_ok = None
+        proof_build_status = "SKIPPED"
+        lean_verification_status = "FAIL" if (lock_exists and not lock_ok) or (lean_files and not lean_ok) else "UNVERIFIED"
+        lean_note = (
+            "Lean proof build skipped in fast dev mode; re-run with --release "
+            "to verify lake build and anti-vacuity proofs."
+        )
+    elif not lock_ok:
+        proof_build_ok = False
+        proof_build_status = "SKIPPED"
+        proof_build_errors = list(lock_errors)
+        lean_verification_status = "FAIL"
+        lean_note = "Lean proof build skipped because SPEC_LOCK.json is missing or invalid."
+    else:
+        av_ok, av_report = lean_gate.verify_anti_vacuity(strict_file_hash=True)
+        missing_oleans = _missing_locked_oleans(lean_gate)
+        proof_build_ok = bool(av_ok and not missing_oleans)
+        proof_build_status = "PASS" if proof_build_ok else "FAIL"
+        lean_verification_status = "PASS" if proof_build_ok else "FAIL"
+        if not av_ok:
+            if av_report.get("build_error"):
+                proof_build_errors.append(str(av_report["build_error"]))
+            else:
+                proof_build_errors.append("anti_vacuity_verification_failed")
+        if missing_oleans:
+            proof_build_errors.append(f"missing_oleans:{','.join(missing_oleans)}")
 
     elapsed_s = time.perf_counter() - t0
-    budget_ok = elapsed_s < budget_s
 
-    checks = {
+    checks: dict[str, bool] = {
         "unit_sphere_k64_under_1e6": us_ok,
         "footprint_under_50_mib": fp_ok,
         "anchor_retention_ge_99_9pct": ar_ok,
@@ -173,9 +248,40 @@ def run_regression_battery(
         "lean_spec_lock_intact": lock_ok,
         "within_5s_budget": budget_ok,
     }
+    check_statuses: dict[str, str] = {
+        "unit_sphere_k64_under_1e6": "PASS" if us_ok else "FAIL",
+        "footprint_under_50_mib": "PASS" if fp_ok else "FAIL",
+        "anchor_retention_ge_99_9pct": "PASS" if ar_ok else "FAIL",
+        "dark_memory_k8_beats_controls": "PASS" if dm_ok else "FAIL",
+        "lean_zero_sorry": lean_sorry_status,
+        "lean_spec_lock_intact": lock_status,
+        "lean_proof_build": proof_build_status,
+        "within_5s_budget": "PASS" if budget_ok else "FAIL",
+    }
+    if release:
+        checks["lean_proof_build_verified"] = bool(proof_build_ok)
+        check_statuses["lean_proof_build_verified"] = proof_build_status
+
+    lean_verification: dict[str, Any] = {
+        "status": lean_verification_status,
+        "spec_lock_present": lock_exists,
+        "spec_lock_status": lock_status,
+        "proof_build_status": proof_build_status,
+        "errors": list(lock_errors) + list(proof_build_errors),
+    }
+    if lean_note:
+        lean_verification["note"] = lean_note
+    if release:
+        lean_verification["missing_oleans"] = missing_oleans
+        if av_report is not None:
+            lean_verification["anti_vacuity"] = av_report
+
     return {
+        "mode": "release" if release else "dev",
         "all_passed": all(checks.values()),
         "checks": checks,
+        "check_statuses": check_statuses,
+        "lean_verification": lean_verification,
         "elapsed_s": round(elapsed_s, 4),
         "metrics": {
             "unit_sphere_k64_max_err": us_err,
@@ -184,12 +290,36 @@ def run_regression_battery(
             "dark_memory": dm_metrics,
             "lean_sorry_hits": sorry_hits,
             "lean_spec_lock_errors": lock_errors,
+            "lean_proof_build_errors": proof_build_errors,
         },
     }
 
 
-def main() -> int:
-    result = run_regression_battery()
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Solis Core regression battery")
+    parser.add_argument(
+        "--release",
+        action="store_true",
+        help="Fail unless SPEC_LOCK.json is present and matches verified Lean proof-build evidence.",
+    )
+    parser.add_argument(
+        "--lean-project-dir",
+        type=Path,
+        default=Path("lean/SolisInvariants"),
+        help="Path to the Lean SolisInvariants project directory.",
+    )
+    parser.add_argument(
+        "--budget-s",
+        type=float,
+        default=5.0,
+        help="Runtime budget in seconds for the fast Python regression checks.",
+    )
+    args = parser.parse_args(argv)
+    result = run_regression_battery(
+        lean_project_dir=args.lean_project_dir,
+        budget_s=args.budget_s,
+        release=args.release,
+    )
     print(json.dumps(result, indent=2))
     return 0 if result["all_passed"] else 1
 

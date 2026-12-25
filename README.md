@@ -79,13 +79,13 @@ All Phase 5 and Phase 5b experiments used **real captured `Qwen4-35B-A3B` activa
 | `K = 64` Cayley unit-sphere max error | **`2.98e-07`** (`< 1e-6`) | `regression_battery` |
 | Lean `v4.14.0` build (`lake build`) | **0 errors, 0 warnings, 0 `sorry`** | [lean/SolisInvariants/](lean/SolisInvariants/README.md) |
 | Regression battery | **7/7 PASS** in `0.1211 s` | `.venv/bin/python -m benchmarks.regression_battery` |
-| Full test suite (`pytest -v tests/`, CPU + CUDA) | **119/119 PASS** | `tests/` |
+| Full test suite (`pytest -v tests/`, CPU + CUDA) | **125/125 PASS** | `tests/` |
 | Offline 1-command `solis demo` | **PASS** in `0.745 s` (`5.33×` OOD ratio, `2.94e-08` forget rel norm, `0.0` rollback diff) | `.venv/bin/solis demo` |
 | Household 6–8 GB offline readiness verifier | **8/8 gates PASS** | [phase4-household-replication.json](results/experiments/phase4-household-replication.json) |
 
 ### 1. Real `Qwen4-35B-A3B` Phase-Degraded Retrieval (5-Axis Matched-Budget Ablation)
 
-Receipt: [phase5-live-arcuate.json](results/experiments/phase5-live-arcuate.json) (`7/7` pre-registered predictions PASS; synthetic benchmark reference: **`98.61%`** top-1 in [phase12-ablation-matrix.json](results/experiments/phase12-ablation-matrix.json)).
+Receipt: [phase5-live-arcuate.json](results/experiments/phase5-live-arcuate.json) (`7/7` pre-registered predictions PASS; synthetic benchmark reference: **`98.61%`** top-1 in [phase12-ablation-matrix.json](results/experiments/phase12-ablation-matrix.json) — see [Scope Erratum (2026-12-25)](#scope-erratum-2026-12-25)).
 
 | Arm | `K=1` | `K=8` | `K=16` | `K=16` cos | Dark Rescue |
 |---|---:|---:|---:|---:|---:|
@@ -131,9 +131,9 @@ Receipt: [phase5b-mitosis-capacity.json](results/experiments/phase5b-mitosis-cap
 
 ### 5. Structural Transfer, Continual-ARC & Self-Growth
 
-- **Structural transfer (`W01–W03`):** `100.00%` vs `frozen 31.94%`, `surface_patch 11.11%` ([phase2-structural-transfer.json](results/experiments/phase2-structural-transfer.json)).
+- **Structural transfer (`W01–W03`):** `100.00%` vs `frozen 31.94%`, `surface_patch 11.11%` ([phase2-structural-transfer.json](results/experiments/phase2-structural-transfer.json); [Scope Erratum (2026-12-25)](#scope-erratum-2026-12-25)).
 - **TA01 written correction:** `100.00%` accuracy / `99.99998%` retention vs matched MLP `57.79686%` retention ([phase2-ta01-transfer.json](results/experiments/phase2-ta01-transfer.json)).
-- **Continual-ARC:** `100.00%` final / `0.00%` forgetting vs matched MLP online SGD `25.00%` final / `100.00%` forgetting ([phase2-continual-arc.json](results/experiments/phase2-continual-arc.json)).
+- **Continual-ARC:** `100.00%` final / `0.00%` forgetting vs matched MLP online SGD `25.00%` final / `100.00%` forgetting ([phase2-continual-arc.json](results/experiments/phase2-continual-arc.json); [Scope Erratum (2026-12-25)](#scope-erratum-2026-12-25)).
 - **Self-growth & rollback:** Promoted `W01–W04` in `bwrap` + Lean 4; rejected fake Lean word `W99` and adversarial corruptions with `rollback_exact_max_diff = 0.0` ([phase3-growth-gate.json](results/experiments/phase3-growth-gate.json)).
 - **Short-Hop JEPA bridge (`1024-D → 512-D`):** `heldout_cka = 0.999959`, `heldout_cosine = 0.999854`, 3-hop exact planning success `1.0` in `6.5169 MiB` ([phase4-household-replication.json](results/experiments/phase4-household-replication.json)).
 
@@ -167,7 +167,15 @@ Full receipts in [SOLIS_PHASE7_REPORT.md](SOLIS_PHASE7_REPORT.md) and citations 
 6. **Annealed damping trade-off (`AA3` / `AA4` FAIL).** Turning damping up only during the final `12` steps (`k = 20..31`) starts active damped descent while spinors are still mid-orbit, raising instantaneous final step velocity (`2.937e-03`) above flat precession (`9.709e-04`). Testing a longer settle tail is open future work.
 7. **`g_kagome` contributes `0.00 pp` on flat memory retrieval.** That is why it defaults to `0.0`. Only enable it via `for_kagome_csp()` when solving genuinely spatially-coupled / frustrated multi-constraint problems.
 8. **Small formal vocabulary (`W01–W04`).** Cross-domain structural distillation currently covers four algebraic theorems (`W01–W04`). Scaling formal synthesis to broader open-ended domains remains research work.
-9. **Earlier failed predictions remain logged on record.** In addition to Phase 5 (`12/20 PASS`, `8/20 FAIL`) and Phase 5b (`7/9 PASS`, `2/9 FAIL`), the synthetic ablation matrix ([phase12-ablation-matrix.json](results/experiments/phase12-ablation-matrix.json)) records `12/15 PASS`, `3/15 FAIL` (including `P4_kagome` identical to 4 decimals and `alpha = 0` showing weak negative `λ_L` under state-dependent holographic feedback).
+9. **Earlier failed predictions remain logged on record.** In addition to Phase 5 (`12/20 PASS`, `8/20 FAIL`) and Phase 5b (`7/9 PASS`, `2/9 FAIL`), the synthetic ablation matrix ([phase12-ablation-matrix.json](results/experiments/phase12-ablation-matrix.json); [Scope Erratum (2026-12-25)](#scope-erratum-2026-12-25)) records `12/15 PASS`, `3/15 FAIL` (including `P4_kagome` identical to 4 decimals and `alpha = 0` showing weak negative `λ_L` under state-dependent holographic feedback).
+
+### Scope Erratum (2026-12-25)
+
+Following external audit (`D1`), the historical rows linked above remain unmodified so published SHA-256 digests stay reproducible, with the following scope clarifications:
+
+- **Continual-ARC** ([continual_arc_runner.py](benchmarks/continual_arc_runner.py), [phase2-continual-arc.json](results/experiments/phase2-continual-arc.json)): The four-task Continual-ARC benchmark measures four-way associative retention of correlated cues under noise (grid transforms currently check shape only). Exact output-grid ARC solving requires a separate evaluation.
+- **`W01–W03` structural transfer** ([structural_transfer_bench.py](benchmarks/structural_transfer_bench.py), [phase2-structural-transfer.json](results/experiments/phase2-structural-transfer.json)): Measures invariance to controlled transformations on perturbed trajectories.
+- **Ablation matrix glossary** ([ablation_matrix_bench.py](benchmarks/ablation_matrix_bench.py), [phase12-ablation-matrix.json](results/experiments/phase12-ablation-matrix.json)): The historical MLP comparator uses Adam (`torch.optim.Adam`) under a legacy SGD label, and the reversed sweep reverses system order rather than task order. Both labels are preserved with this glossary note so historical digests stay reproducible.
 
 ---
 
@@ -194,10 +202,13 @@ Optional dependencies for full verification:
 # 1. Lean 4 formal invariants (0 errors, 0 warnings, 0 sorry)
 (cd lean/SolisInvariants && PATH="$HOME/.elan/bin:$PATH" lake build)
 
-# 2. Fast (<5s) regression battery (7/7 checks)
+# 2. Fast (<5s) dev regression battery (reports Lean proof build as SKIPPED / UNVERIFIED; fails if SPEC_LOCK.json missing)
 .venv/bin/python -m benchmarks.regression_battery
 
-# 3. Full test suite (119/119 tests across CPU & CUDA if available)
+# 2b. Release regression battery (requires SPEC_LOCK.json + verified Lean proof build & .olean artifacts)
+.venv/bin/python -m benchmarks.regression_battery --release
+
+# 3. Full test suite (125/125 tests across CPU & CUDA if available)
 .venv/bin/pytest -v tests/
 
 # 4. Strict live-only Arcuate /dev/shm tap (exits code 2 if ring absent; no fallback)
@@ -288,7 +299,7 @@ See the zero-dependency stdlib-only client example in [examples/sidecar_client/R
 | [localrsi/dream/](localrsi/dream/) | `ActivePlayEngine` for structural word discovery & verified promotion. |
 | [lean/SolisInvariants/](lean/SolisInvariants/README.md) | Lean `v4.14.0` formal proofs (`UnitSphere`, `JeffreysContraction`, `StructuralWords`, `NullspaceMitosis`) and immutable `SPEC_LOCK.json`. |
 | [benchmarks/](benchmarks/) | Pre-registered ablation, real `Qwen4-35B` tap, polyphase, capacity stress, annealed `α(k)`, transfer, Continual-ARC, and fast regression battery. |
-| [tests/](tests/) | 119 CPU/CUDA tests including Lean anti-vacuity planted-error mutation tests. |
+| [tests/](tests/) | 125 CPU/CUDA tests including Lean anti-vacuity planted-error mutation tests. |
 | [results/experiments/](results/experiments/) | JSON receipts for all experiments with SHA-256 pre-registration hashes (plus untouched baseline logs in `results/baseline/`). |
 | [profiles/](profiles/), [scripts/](scripts/), [colab/](colab/) | Household `6–8 GB` VRAM profile, offline installer/verifier, and 3 Colab notebooks. |
 
