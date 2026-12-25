@@ -1,5 +1,12 @@
-"""Solis Core Phase 0 modules (``localrsi.solis``)."""
+"""Solis Core modules (``localrsi.solis``)."""
 
+from localrsi.solis.core import (
+    RefinementResult,
+    SolisCore,
+    SolisCoreConfig,
+    spinors_to_platonic,
+    su2_cayley_step,
+)
 from localrsi.solis.holographic_field import (
     HolographicField,
     PruneStats,
@@ -46,6 +53,9 @@ __all__ = [
     "MultiScaleKagomeCoupling",
     "PhaseTrajectory",
     "PruneStats",
+    "RefinementResult",
+    "SolisCore",
+    "SolisCoreConfig",
     "SpinorLLGIntegrator",
     "StructuralVocabulary",
     "StructuralWord",
@@ -61,5 +71,7 @@ __all__ = [
     "real_to_complex",
     "rodrigues_step",
     "spinors_to_bloch",
+    "spinors_to_platonic",
+    "su2_cayley_step",
     "to_wire_bf16",
 ]
