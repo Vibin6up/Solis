@@ -52,6 +52,8 @@ As a clean biological parallel for Solis's two-timescale split (fast spinor stat
 
 > Kozachkov, L., Kastanenka, K. V., & Krotov, D. (2023). *Building transformers from neurons and astrocytes*. Proceedings of the National Academy of Sciences (PNAS).
 
+See [docs/RESEARCH_REFERENCES.md](docs/RESEARCH_REFERENCES.md) for the full curated citation ledger and explicit triage log (adopted, opt-in, and deferred/rejected works).
+
 ---
 
 ## Verified Empirical Results
@@ -271,6 +273,7 @@ solis --state-dir .solis_state rollback <commit_id>
 - [SOLIS_PHASE5_LIVE_REPORT.md](SOLIS_PHASE5_LIVE_REPORT.md) — Real `Qwen4-35B-A3B` validation and Phase 5b mitigations.
 - [SOLIS_PHASE6_REPORT.md](SOLIS_PHASE6_REPORT.md) — Phase 6 living loop (noisy routing, `solisd`, unattended sleep, `solis demo`).
 - [solis_core_localrsi_handoff.md](solis_core_localrsi_handoff.md) — Original architectural handoff specification (immutable).
+- [docs/RESEARCH_REFERENCES.md](docs/RESEARCH_REFERENCES.md) — Curated external references, provenance, and triage ledger.
 - [RESEARCH-MASTER-20261224.md](RESEARCH-MASTER-20261224.md) — Full research ledger (immutable).
 
 ## License

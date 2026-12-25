@@ -1,0 +1,74 @@
+{
+  "phase": "phase7_coherence_capital_ingest",
+  "data_source": "/home/superman66c/Desktop/6upLabs/Building/Qwen4-LoopD/data/teacher_rollouts_t2_df2.bin",
+  "preregistration_sha256": "4d03b8237114e659e56fd0c40d2357a171116fcdda089295b97e26e91fd17745",
+  "n_cal_anchors": 120,
+  "n_eval": 128,
+  "max_scale_drift_1e6": 3.897263955159662e-16,
+  "anchor_drift": 0.0,
+  "effective_dimensionality": {
+    "raw_l19": 34.57659109292566,
+    "settled_coherence": 19.463812257763895,
+    "mapped_l23": 14.015647400703074
+  },
+  "latency_ms": {
+    "p50": 0.09162400000000001,
+    "p95": 0.1242615,
+    "p99": 0.13061503
+  },
+  "gpu0_delta_mib": 0.0,
+  "retrieval": {
+    "unaligned_l19": {
+      "top1": 0.2421875,
+      "top5": 0.5625,
+      "mean_cosine": 0.23134439159513037,
+      "rel_l2_error": 1.2398835500543761
+    },
+    "direct_frozen_procrustes": {
+      "top1": 0.9921875,
+      "top5": 1.0,
+      "mean_cosine": 0.5426556851108534,
+      "rel_l2_error": 0.956393554142123
+    },
+    "coherence_capital_ingest": {
+      "top1": 0.875,
+      "top5": 1.0,
+      "mean_cosine": 0.5942075668335145,
+      "rel_l2_error": 0.9008800521591103
+    }
+  },
+  "verdict": "KEEP_OPT_IN_ONLY",
+  "preregistered_predictions": [
+    {
+      "id": "CI1_scale_invariance_1e6",
+      "condition": "Max L2 drift between 1x and 1,000,000x coupling rescale < 1e-12 and frozen anchor drift == 0.0",
+      "passed": true,
+      "observed": "max_drift_1e6=3.897e-16 anchor_drift=0.0e+00"
+    },
+    {
+      "id": "CI2_effective_dimensionality_healthy",
+      "condition": "Settled participation ratio satisfies 8.0 <= d_eff <= 0.85 * min(N, D)",
+      "passed": true,
+      "observed": "d_eff_raw=34.58 d_eff_settled=19.46 d_eff_mapped=14.02 (bounds [8.0, 108.8])"
+    },
+    {
+      "id": "CI3_cpu_latency_under_0_171ms",
+      "condition": "CPU single-item settle+ingest p50 <= 0.171 ms and |gpu0_delta_mib| < 1.0",
+      "passed": true,
+      "observed": "p50=0.0916ms p95=0.1243ms p99=0.1306ms gpu0_delta=+0.00MiB"
+    },
+    {
+      "id": "CI4_qwen4_alignment_beats_unaligned",
+      "condition": "Zero-LLM-pass coherence_ingest achieves strictly higher real Qwen4-35B L23 top-1 and cosine than unaligned raw L19 cues",
+      "passed": true,
+      "observed": "coherence top1=87.5% cos=0.5942 vs unaligned top1=24.2% cos=0.2313 | direct_procrustes top1=99.2% cos=0.5427"
+    }
+  ],
+  "predictions_passed": [
+    "CI1_scale_invariance_1e6",
+    "CI2_effective_dimensionality_healthy",
+    "CI3_cpu_latency_under_0_171ms",
+    "CI4_qwen4_alignment_beats_unaligned"
+  ],
+  "predictions_failed": []
+}

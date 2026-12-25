@@ -186,6 +186,76 @@ def load_qwen3_cross_model_ood(
     return project_to_256pc(l23, mu, basis, scale_sqrt_dim=True)
 
 
+def load_qwen4_lpd1_streams(
+    path: Path = DEFAULT_LPD1_PATH,
+    layer: int = 23,
+    max_seqs: int = 64,
+    turns_per_seq: int = 8,
+) -> dict[str, Any]:
+    """Read real multi-turn sequential ``Qwen4-35B-A3B`` trajectories ``[S, T, 2048]``."""
+    p = Path(path)
+    if not p.is_file():
+        raise FileNotFoundError(f"Missing real Qwen4 LPD1 file: {p}\n{CAPTURE_INSTRUCTIONS}")
+
+    streams: list[np.ndarray] = []
+    with p.open("rb") as f:
+        hdr = f.read(20)
+        if len(hdr) != 20:
+            raise ValueError(f"Truncated LPD1 header in {p}")
+        magic, ver, n_taps, n_embd, top_k = struct.unpack("<4sIIII", hdr)
+        if magic != b"LPD1" or ver != 1:
+            raise ValueError(f"Invalid LPD1 header in {p}: magic={magic!r}, ver={ver}")
+        layers = list(struct.unpack(f"<{n_taps}i", f.read(4 * n_taps)))
+        if layer not in layers:
+            raise ValueError(f"Requested layer {layer} not present in {p} (available={layers})")
+        li = layers.index(layer)
+        taps_floats = n_taps * n_embd
+        p_rec = 8 + taps_floats * 2
+        g_rec = 12 + taps_floats * 2 + top_k * 4 + top_k * 2 + 4
+
+        n_read = 0
+        while len(streams) < max_seqs:
+            sh = f.read(12)
+            if not sh:
+                break
+            smagic, np_r, ng_r = struct.unpack("<4sII", sh)
+            if smagic != b"SEQ1":
+                raise ValueError(f"Corrupt SEQ1 marker {smagic!r} at seq {n_read} in {p}")
+            n_read += 1
+            f.seek(np_r * p_rec, 1)
+            g_blob = f.read(ng_r * g_rec)
+            if len(g_blob) != ng_r * g_rec:
+                raise ValueError(f"Truncated SEQ1 payload at seq {n_read} in {p}")
+            if ng_r < turns_per_seq:
+                continue
+            idxs = np.linspace(0, ng_r - 1, num=turns_per_seq, dtype=np.int64)
+            traj = []
+            valid = True
+            for gi in idxs:
+                off = int(gi) * g_rec + 12
+                vec = (
+                    np.frombuffer(g_blob, dtype=np.float16, count=taps_floats, offset=off)
+                    .reshape(n_taps, n_embd)[li]
+                    .astype(np.float32)
+                )
+                if not np.isfinite(vec).all():
+                    valid = False
+                    break
+                traj.append(vec.copy())
+            if valid:
+                streams.append(np.stack(traj, axis=0))
+
+    if not streams:
+        raise ValueError(f"No valid streams of length >= {turns_per_seq} found in {p}")
+    return {
+        "source_path": str(p),
+        "layer": int(layer),
+        "n_embd": int(n_embd),
+        "turns_per_seq": int(turns_per_seq),
+        "streams": torch.from_numpy(np.stack(streams, axis=0)).to(torch.float32),
+    }
+
+
 def pairwise_cosine_stats(x: Tensor) -> dict[str, float]:
     """Summary stats of off-diagonal pairwise cosines of real embeddings."""
     xn = torch.nn.functional.normalize(x.to(torch.float64), dim=-1, eps=1e-12)
@@ -208,6 +278,7 @@ __all__ = [
     "fit_platonic_256_pca",
     "load_qwen3_cross_model_ood",
     "load_qwen4_lpd1_sequences",
+    "load_qwen4_lpd1_streams",
     "pairwise_cosine_stats",
     "project_to_256pc",
 ]

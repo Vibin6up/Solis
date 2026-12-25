@@ -1,0 +1,192 @@
+{
+  "phase": "phase7_bounded_operator_vs_auto_mitosis",
+  "data_source": "/home/superman66c/Desktop/6upLabs/Building/Qwen4-LoopD/data/teacher_rollouts_t2_df2.bin",
+  "preregistration_sha256": "9df05f2c4cb8d70eaa2af64ee944e706fbcd91bfb3399cd1b5240698150d7eb6",
+  "one_to_one": {
+    "32": {
+      "bounded_op_s1": {
+        "top1": 1.0,
+        "mean_cosine": 0.8145322242453963,
+        "anchor_retention": 0.273021399974823,
+        "spectral_norm": 0.9999999999999997,
+        "memory_mib": 0.125
+      },
+      "bounded_op_s05": {
+        "top1": 1.0,
+        "mean_cosine": 0.8713348685370657,
+        "anchor_retention": 0.40734273195266724,
+        "spectral_norm": 0.654108901800594,
+        "memory_mib": 0.125
+      },
+      "auto_mitosis_p6": {
+        "top1": 1.0,
+        "mean_cosine": 0.9999999938229107,
+        "anchor_retention": 0.9999997157289329,
+        "channel_count": 1,
+        "memory_mib": 0.5644
+      }
+    },
+    "64": {
+      "bounded_op_s1": {
+        "top1": 1.0,
+        "mean_cosine": 0.6999744135062973,
+        "anchor_retention": 0.11601001024246216,
+        "spectral_norm": 0.9999999999999994,
+        "memory_mib": 0.125
+      },
+      "bounded_op_s05": {
+        "top1": 1.0,
+        "mean_cosine": 0.7881287296172504,
+        "anchor_retention": 0.2657833695411682,
+        "spectral_norm": 0.6670697461598669,
+        "memory_mib": 0.125
+      },
+      "auto_mitosis_p6": {
+        "top1": 1.0,
+        "mean_cosine": 0.9999999855521986,
+        "anchor_retention": 0.9999996709555035,
+        "channel_count": 2,
+        "memory_mib": 0.7206
+      }
+    },
+    "128": {
+      "bounded_op_s1": {
+        "top1": 0.9375,
+        "mean_cosine": 0.5387103886743425,
+        "anchor_retention": 0.0,
+        "spectral_norm": 1.0000000000000007,
+        "memory_mib": 0.125
+      },
+      "bounded_op_s05": {
+        "top1": 0.984375,
+        "mean_cosine": 0.67162926834341,
+        "anchor_retention": 0.0936359167098999,
+        "spectral_norm": 0.6673782901006922,
+        "memory_mib": 0.125
+      },
+      "auto_mitosis_p6": {
+        "top1": 1.0,
+        "mean_cosine": 0.9999999835399831,
+        "anchor_retention": 0.9999996759742373,
+        "channel_count": 3,
+        "memory_mib": 0.9081
+      }
+    },
+    "256": {
+      "bounded_op_s1": {
+        "top1": 0.68359375,
+        "mean_cosine": 0.3706704548941644,
+        "anchor_retention": 0.0,
+        "spectral_norm": 1.0,
+        "memory_mib": 0.125
+      },
+      "bounded_op_s05": {
+        "top1": 0.9296875,
+        "mean_cosine": 0.5288664996844992,
+        "anchor_retention": 0.0,
+        "spectral_norm": 0.674809731175852,
+        "memory_mib": 0.125
+      },
+      "auto_mitosis_p6": {
+        "top1": 1.0,
+        "mean_cosine": 0.9999999831773176,
+        "anchor_retention": 0.999999676302906,
+        "channel_count": 5,
+        "memory_mib": 1.2831
+      }
+    }
+  },
+  "many_to_one": {
+    "bounded_op_s1": {
+      "overall_top1": 0.359375,
+      "earlier_key_top1": 0.1458333283662796,
+      "newest_key_top1": 1.0,
+      "mean_cosine": 0.2518191984595661,
+      "spectral_norm": 0.9999999999999994
+    },
+    "bounded_op_s05": {
+      "overall_top1": 0.78125,
+      "earlier_key_top1": 0.7083333134651184,
+      "newest_key_top1": 1.0,
+      "mean_cosine": 0.5498071073591858,
+      "spectral_norm": 0.6265021870344993
+    },
+    "bounded_op_s025": {
+      "overall_top1": 0.96875,
+      "earlier_key_top1": 0.9583333134651184,
+      "newest_key_top1": 1.0,
+      "mean_cosine": 0.7042577471803944,
+      "spectral_norm": 0.43273352897981954
+    },
+    "auto_mitosis_p6": {
+      "overall_top1": 1.0,
+      "earlier_key_top1": 1.0,
+      "newest_key_top1": 1.0,
+      "mean_cosine": 0.9999999943531745
+    }
+  },
+  "correlated_forget": {
+    "32": {
+      "bounded_op_s1": {
+        "target_rel_norm_after": 3.4804154992249653e-16,
+        "sibling_mean_cos_to_before": 0.9939064383506775
+      },
+      "bounded_op_s05": {
+        "target_rel_norm_after": 2.1214265742273053e-16,
+        "sibling_mean_cos_to_before": 0.9940652251243591
+      },
+      "auto_mitosis_p6": {
+        "target_rel_norm_after": 1.0533997851780441e-07,
+        "sibling_mean_cos_to_before": 1.0
+      }
+    },
+    "64": {
+      "bounded_op_s1": {
+        "target_rel_norm_after": 3.0855591794615525e-16,
+        "sibling_mean_cos_to_before": 0.995509147644043
+      },
+      "bounded_op_s05": {
+        "target_rel_norm_after": 2.0456938878088903e-16,
+        "sibling_mean_cos_to_before": 0.995449960231781
+      },
+      "auto_mitosis_p6": {
+        "target_rel_norm_after": 1.320677256444469e-07,
+        "sibling_mean_cos_to_before": 1.0
+      }
+    }
+  },
+  "verdict": "KEEP_OPT_IN_ONLY",
+  "preregistered_predictions": [
+    {
+      "id": "BO1_operator_norm_bounded_by_one",
+      "condition": "Across N=32, 64, 128, 256, both bounded_op_s1 and bounded_op_s05 maintain ||A_t||_op <= 1.0 + 1e-5",
+      "passed": true,
+      "observed": "N=32:s1=1.000000,s05=0.654109 | N=64:s1=1.000000,s05=0.667070 | N=128:s1=1.000000,s05=0.667378 | N=256:s1=1.000000,s05=0.674810"
+    },
+    {
+      "id": "BO2_many_to_one_erasure_exposed_at_s1",
+      "condition": "On many-to-one (4 keys -> 1 target), bounded_op_s1 exhibits earlier_key_top1 < 0.50 while auto_mitosis_p6 retains >= 0.95",
+      "passed": true,
+      "observed": "s1 early=14.6% new=100.0% | AM overall=100.0%"
+    },
+    {
+      "id": "BO3_s_lt_1_mitigates_many_to_one_vs_s1",
+      "condition": "bounded_op_s05 achieves strictly higher earlier_key_top1 than bounded_op_s1 on many-to-one while trailing auto_mitosis_p6",
+      "passed": true,
+      "observed": "early: s1=14.6% s05=70.8% s025=95.8% AM=100.0%"
+    },
+    {
+      "id": "BO4_auto_mitosis_beats_bounded_op_on_high_load_and_forget",
+      "condition": "At N=128 and N=256 anchor_retention, and at N=32, 64 correlated-sibling forget (sib_cos >= 0.99), auto_mitosis_p6 beats single-matrix bounded_op",
+      "passed": true,
+      "observed": "ret@128 AM=100.00% vs s1=0.00% | ret@256 AM=100.00% vs s1=0.00% | sib32 AM=1.0000 vs s1=0.9939"
+    }
+  ],
+  "predictions_passed": [
+    "BO1_operator_norm_bounded_by_one",
+    "BO2_many_to_one_erasure_exposed_at_s1",
+    "BO3_s_lt_1_mitigates_many_to_one_vs_s1",
+    "BO4_auto_mitosis_beats_bounded_op_on_high_load_and_forget"
+  ],
+  "predictions_failed": []
+}

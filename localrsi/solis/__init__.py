@@ -1,5 +1,18 @@
 """Solis Core modules (``localrsi.solis``)."""
 
+from localrsi.solis.bessel_context import (
+    BesselCouplingMatrix,
+    Rank2CayleyContextSpinor,
+    bessel_ratio_i1_i0,
+    rank2_cayley_apply,
+)
+from localrsi.solis.bounded_operator import BoundedFastWeightOperator
+from localrsi.solis.coherence_ingest import (
+    CoherenceCapitalSettler,
+    ZeroLLMIngestor,
+    effective_dimensionality,
+    text_to_unit_vec,
+)
 from localrsi.solis.core import (
     AblationMode,
     RefinementResult,
@@ -54,6 +67,9 @@ from localrsi.solis.vocabulary import (
 __all__ = [
     "AblationMode",
     "AnalyticalLaplacian9Pt",
+    "BesselCouplingMatrix",
+    "BoundedFastWeightOperator",
+    "CoherenceCapitalSettler",
     "DomainReading",
     "HolographicField",
     "HouseholdMemoryStore",
@@ -65,6 +81,7 @@ __all__ = [
     "MultiScaleKagomeCoupling",
     "PhaseTrajectory",
     "PruneStats",
+    "Rank2CayleyContextSpinor",
     "RefinementResult",
     "SolisCore",
     "SolisCoreConfig",
@@ -76,6 +93,8 @@ __all__ = [
     "StructuralWordDistiller",
     "VerificationStatus",
     "WriteResult",
+    "ZeroLLMIngestor",
+    "bessel_ratio_i1_i0",
     "build_kagome_edges",
     "cayley_step",
     "complex_to_real",
@@ -83,14 +102,17 @@ __all__ = [
     "create_seed_w02",
     "create_seed_w03",
     "create_seed_w04",
+    "effective_dimensionality",
     "llg_angular_velocity",
     "platonic_to_bloch",
     "platonic_to_spinors",
+    "rank2_cayley_apply",
     "real_to_complex",
     "rodrigues_step",
     "spinors_to_bloch",
     "spinors_to_platonic",
     "su2_cayley_step",
+    "text_to_unit_vec",
     "to_wire_bf16",
     "trajectory_to_platonic_key",
 ]

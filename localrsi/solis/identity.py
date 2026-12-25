@@ -446,11 +446,52 @@ def main(argv: list[str] | None = None) -> int:
     p_demo = sub.add_parser("demo", help="Run fast offline end-to-end Solis demo (< 5s)")
     p_demo.add_argument("--device", default="cpu", choices=("cpu", "cuda"))
 
+    p_ing = sub.add_parser("ingest", help="Zero-LLM-pass local text/episode ingest via Coherence Capital")
+    p_ing.add_argument("--state-dir", dest="state_dir", type=Path, default=argparse.SUPPRESS)
+    p_ing.add_argument("--text", required=True)
+    p_ing.add_argument("--id", dest="memory_id", default=None)
+    p_ing.add_argument("--domain", default="ingested")
+
     args = parser.parse_args(argv)
     if args.cmd == "demo":
         from localrsi.solis.demo import run_demo
 
         run_demo(device=args.device)
+        return 0
+    if args.cmd == "ingest":
+        from localrsi.solis.coherence_ingest import CoherenceCapitalSettler, ZeroLLMIngestor
+
+        store = HouseholdMemoryStore(state_dir=args.state_dir)
+        active = [r for r in store.records.values() if r.status == "active"]
+        if active:
+            anc = torch.tensor([r.key for r in active], dtype=torch.float32)
+        else:
+            gen = torch.Generator().manual_seed(42)
+            anc = torch.randn(8, store.core.platonic_dim, generator=gen, dtype=torch.float32)
+        settler = CoherenceCapitalSettler(anchors=anc)
+        ingestor = ZeroLLMIngestor(settler=settler, target_scale=float(store.core.platonic_dim) ** 0.5)
+        out = ingestor.ingest_text(args.text)
+        ep_id = args.memory_id or f"ingest-{uuid.uuid4().hex[:8]}"
+        rec = store.remember(
+            memory_id=ep_id,
+            key=torch.from_numpy(out["vector"]),
+            value=torch.from_numpy(out["vector"]),
+            label=args.text[:80],
+            domain=args.domain,
+            source="coherence_ingest",
+        )
+        print(
+            json.dumps(
+                {
+                    "memory_id": rec.memory_id,
+                    "latency_ms": round(out["latency_ms"], 4),
+                    "max_anchor_cos": round(out["max_anchor_cos"], 4),
+                    "nearest_anchor_idx": out["nearest_anchor_idx"],
+                    "zero_llm_pass": True,
+                },
+                indent=2,
+            )
+        )
         return 0
     if args.cmd == "daemon":
         from localrsi.daemon.solisd import SolisDaemon, SolisDaemonConfig
