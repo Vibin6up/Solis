@@ -263,7 +263,7 @@ def test_vocabulary_schema_roundtrip_and_promotion_gate(tmp_path: Path) -> None:
     loaded = StructuralVocabulary.load_json(out_file)
     loaded_w01 = loaded.get("W01")
     assert loaded_w01.name == w01.name
-    assert set(loaded_w01.readings.keys()) == {"list_algebra", "group_algebra"}
+    assert set(loaded_w01.readings.keys()) == {"list_algebra", "group_algebra", "matrix_transpose"}
 
     # Verify both readings independently -> promotion allowed
     loaded_w01.readings["list_algebra"].status = VerificationStatus.VERIFIED

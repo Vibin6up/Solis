@@ -1,25 +1,26 @@
 # SolisInvariants (Lean 4)
 
-Formal invariant proofs for `localrsi.solis` (self-contained Lean `v4.14.0`, zero Mathlib dependency, zero `sorry`s).
+Formal invariant and cross-domain structural word proofs for `localrsi.solis`
+(self-contained Lean `v4.14.0`, zero Mathlib dependency, zero `sorry`s, zero `admit`s).
 
-## Status (Phase 0 — Machine-Verified)
+## Status (Phase 2 — Machine-Verified)
 
-Verified locally with `leanprover/lean4:v4.14.0` (`Lake 5.0.0-410fab7`):
-`lake build` → **`Build completed successfully.`** (0 errors, 0 warnings, 0 `sorry`s).
+Verified locally with `leanprover/lean4:v4.14.0` (`Lake 5.0.0-410fab7`) via `lake build`
+and `localrsi.verify.LeanGate` (0 errors, 0 warnings, 0 `sorry`s):
 
-- `UnitSphere.lean` — Verified. Proves norm preservation (`normSq (cayleyStep a s) = normSq s`),
-  unit-sphere invariance over arbitrary `K`-step Cayley orbits (`cayleyOrbit_unit_sphere`),
-  and the implicit midpoint Cayley relation (`cayleyStep_midpoint_eq`).
-- `JeffreysContraction.lean` — Verified. Proves LLG sphere-tangency (`dot_s_llgRhs`),
-  exact Zeeman energy dissipation (`zeemanRate_eq`), Lyapunov monotonicity for `α ≥ 0`
-  (`zeemanRate_nonpos`), conservative precession limit (`zeemanRate_conservative`),
-  Jeffreys two-timescale dissipation bound (`jeffreysRate_nonpos`), and discrete residual
-  contraction (`discrete_contraction`).
+- `UnitSphere.lean` — Norm preservation (`cayleyStep_normSq`), `K`-step unit-sphere
+  invariance (`cayleyOrbit_unit_sphere`), and midpoint Cayley identity (`cayleyStep_midpoint_eq`).
+- `JeffreysContraction.lean` — LLG sphere-tangency (`dot_s_llgRhs`), Zeeman dissipation
+  (`zeemanRate_eq`, `zeemanRate_nonpos`, `zeemanRate_conservative`), Jeffreys
+  two-timescale dissipation (`jeffreysRate_nonpos`), and discrete contraction (`discrete_contraction`).
+- `StructuralWords.lean` — Verified cross-domain structural words:
+  - `W01`: `w01_contravariant_involution`, `w01_list_exchange`, `w01_group_exchange`, `w01_mat2_transpose_exchange`
+  - `W02`: `w02_group_conjugate_mul`, `w02_bijection_conjugate_comp`
+  - `W03`: `w03_group_telescope`, `w03_field_telescope`
 
 ## Planned Modules
 
 - `NullspaceMitosis.lean` — Zero-shock growth preserves existing Procrustes keys (Phase 3).
-- `StructuralWords.lean` — Cross-domain Lean verification of extracted structural words (`W01..Wn`, Phase 2).
 
 ## Running Verification
 

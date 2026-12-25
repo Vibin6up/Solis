@@ -1,0 +1,202 @@
+{
+  "part_a_structural_transfer": {
+    "lean_version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)",
+    "words": {
+      "W01": {
+        "promoted": true,
+        "verified_domains": [
+          "group_algebra",
+          "list_algebra",
+          "matrix_transpose"
+        ],
+        "readings": {
+          "list_algebra": {
+            "passed": true,
+            "theorem": "SolisInvariants.w01_list_exchange",
+            "proof_sha256": "c45118a89624871bee59b1e4bd86ea71e8708b5bb9961477dc5a05208f8e7443"
+          },
+          "group_algebra": {
+            "passed": true,
+            "theorem": "SolisInvariants.w01_group_exchange",
+            "proof_sha256": "c45118a89624871bee59b1e4bd86ea71e8708b5bb9961477dc5a05208f8e7443"
+          },
+          "matrix_transpose": {
+            "passed": true,
+            "theorem": "SolisInvariants.w01_mat2_transpose_exchange",
+            "proof_sha256": "c45118a89624871bee59b1e4bd86ea71e8708b5bb9961477dc5a05208f8e7443"
+          }
+        }
+      },
+      "W02": {
+        "promoted": true,
+        "verified_domains": [
+          "bijection_code",
+          "group_algebra"
+        ],
+        "readings": {
+          "group_algebra": {
+            "passed": true,
+            "theorem": "SolisInvariants.w02_group_conjugate_mul",
+            "proof_sha256": "c45118a89624871bee59b1e4bd86ea71e8708b5bb9961477dc5a05208f8e7443"
+          },
+          "bijection_code": {
+            "passed": true,
+            "theorem": "SolisInvariants.w02_bijection_conjugate_comp",
+            "proof_sha256": "c45118a89624871bee59b1e4bd86ea71e8708b5bb9961477dc5a05208f8e7443"
+          }
+        }
+      },
+      "W03": {
+        "promoted": true,
+        "verified_domains": [
+          "field_algebra",
+          "group_algebra"
+        ],
+        "readings": {
+          "group_algebra": {
+            "passed": true,
+            "theorem": "SolisInvariants.w03_group_telescope",
+            "proof_sha256": "c45118a89624871bee59b1e4bd86ea71e8708b5bb9961477dc5a05208f8e7443"
+          },
+          "field_algebra": {
+            "passed": true,
+            "theorem": "SolisInvariants.w03_field_telescope",
+            "proof_sha256": "c45118a89624871bee59b1e4bd86ea71e8708b5bb9961477dc5a05208f8e7443"
+          }
+        }
+      }
+    },
+    "aggregate": {
+      "frozen_baseline": {
+        "accuracy_mean": 0.3194444444444444,
+        "mean_key_cosine": 0.0
+      },
+      "surface_patch_control": {
+        "accuracy_mean": 0.1111111111111111,
+        "mean_key_cosine": 0.0013528679695877209
+      },
+      "solis_structural_words": {
+        "accuracy_mean": 1.0,
+        "mean_key_cosine": 0.006309466160557886
+      }
+    },
+    "per_seed": {
+      "42": {
+        "forward": {
+          "frozen_baseline": {
+            "accuracy": 0.3333333333333333,
+            "mean_key_cosine": 0.0
+          },
+          "surface_patch_control": {
+            "accuracy": 0.08333333333333333,
+            "mean_key_cosine": -0.0015344643551442358
+          },
+          "solis_structural_words": {
+            "accuracy": 1.0,
+            "mean_key_cosine": -0.09635508619248867
+          }
+        },
+        "reversed": {
+          "solis_structural_words": {
+            "accuracy": 1.0,
+            "mean_key_cosine": -0.09635508619248867
+          },
+          "surface_patch_control": {
+            "accuracy": 0.08333333333333333,
+            "mean_key_cosine": -0.0015344643551442358
+          },
+          "frozen_baseline": {
+            "accuracy": 0.4444444444444444,
+            "mean_key_cosine": 0.0
+          }
+        }
+      },
+      "137": {
+        "forward": {
+          "frozen_baseline": {
+            "accuracy": 0.3055555555555556,
+            "mean_key_cosine": 0.0
+          },
+          "surface_patch_control": {
+            "accuracy": 0.0,
+            "mean_key_cosine": 0.000128207728266716
+          },
+          "solis_structural_words": {
+            "accuracy": 1.0,
+            "mean_key_cosine": 0.06407654306126966
+          }
+        },
+        "reversed": {
+          "solis_structural_words": {
+            "accuracy": 1.0,
+            "mean_key_cosine": 0.06407654306126966
+          },
+          "surface_patch_control": {
+            "accuracy": 0.0,
+            "mean_key_cosine": 0.000128207728266716
+          },
+          "frozen_baseline": {
+            "accuracy": 0.25,
+            "mean_key_cosine": 0.0
+          }
+        }
+      },
+      "2026": {
+        "forward": {
+          "frozen_baseline": {
+            "accuracy": 0.3611111111111111,
+            "mean_key_cosine": 0.0
+          },
+          "surface_patch_control": {
+            "accuracy": 0.25,
+            "mean_key_cosine": 0.005464860535640683
+          },
+          "solis_structural_words": {
+            "accuracy": 1.0,
+            "mean_key_cosine": 0.05120694161289268
+          }
+        },
+        "reversed": {
+          "solis_structural_words": {
+            "accuracy": 1.0,
+            "mean_key_cosine": 0.05120694161289268
+          },
+          "surface_patch_control": {
+            "accuracy": 0.25,
+            "mean_key_cosine": 0.005464860535640683
+          },
+          "frozen_baseline": {
+            "accuracy": 0.2222222222222222,
+            "mean_key_cosine": 0.0
+          }
+        }
+      }
+    }
+  },
+  "part_b_sleep_50_cycles": {
+    "n_anchors": 32,
+    "n_cycles": 50,
+    "max_cycle_bg_drift": 1.2215297199475843e-16,
+    "final_anchor_rel_drift": 2.7304693617224984e-07,
+    "anchor_retention_rate": 0.9999997269530638,
+    "anchor_cosine_retention": 1.0,
+    "new_episode_mean_cosine": 1.0
+  },
+  "part_c_user_agency_forget": {
+    "n_items": 12,
+    "target_id": "mem-05",
+    "pre_delete_norm": 1.0000001192092896,
+    "post_delete_norm": 1.7807317931328726e-07,
+    "dropped_to_baseline": true,
+    "sibling_min_cosine_retention": 1.0
+  },
+  "gates": {
+    "all_words_lean4_verified_and_promoted": true,
+    "cross_domain_transfer_beats_controls": true,
+    "sleep_50_cycle_anchor_retention_ge_99_9pct": true,
+    "sleep_50_cycle_new_episodes_recalled": true,
+    "forget_drops_target_to_baseline": true,
+    "forget_preserves_siblings_ge_99_9pct": true
+  },
+  "all_gates_passed": true
+}
