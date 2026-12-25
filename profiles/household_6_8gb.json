@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "profile_name": "solis-household-6-8gb-offline",
+  "framing_note": "LLG precession/damping, frustrated 3-J kagome coupling, and delta-rule holography are treated strictly as testable computational priors for LocalRSI—never as literal claims that biological brains execute magnetic spin precession.",
+  "citation_note": "Kozachkov, Kastanenka, & Krotov (PNAS 2023), 'Building transformers from neurons and astrocytes' — biological parallel for Solis Core's two-timescale split (fast neuronal spinors coupled via a slow, diffuse holographic field).",
+  "pinned_software": {
+    "python_min": "3.11",
+    "torch_min": "2.1",
+    "numpy_min": "1.26",
+    "lean_toolchain": "leanprover/lean4:v4.14.0",
+    "spec_lock_file": "lean/SolisInvariants/SPEC_LOCK.json",
+    "sandbox_backend": "bwrap",
+    "sandbox_fallback": "subprocess_rlimit"
+  },
+  "solis_core_budgets": {
+    "platonic_256d": {
+      "platonic_dim": 256,
+      "kagome_lx": 3,
+      "kagome_ly": 7,
+      "dtype": "float32/complex64",
+      "max_mib": 50.0,
+      "expected_mib": 0.3808,
+      "gpu0_vram_delta_mib_cpu_mode": 0.0,
+      "target_k8_cpu_p50_ms": 0.5
+    },
+    "platonic_512d_jepa": {
+      "platonic_dim": 512,
+      "kagome_lx": 4,
+      "kagome_ly": 10,
+      "jepa_dim": 1024,
+      "num_actions": 6,
+      "dtype": "float32/complex64",
+      "max_mib": 50.0
+    }
+  },
+  "hardware_tiers": {
+    "6gb_tier": {
+      "total_vram_gib": 6.0,
+      "host_llm_quant": "Q4_K_M",
+      "host_llm_context_tokens": 4096,
+      "host_llm_vram_gib": 4.2,
+      "kv_cache_vram_gib": 0.6,
+      "solis_device": "cpu",
+      "solis_vram_gib": 0.0,
+      "os_headroom_gib": 0.8
+    },
+    "8gb_tier": {
+      "total_vram_gib": 8.0,
+      "host_llm_quant": "Q4_K_M",
+      "host_llm_context_tokens": 4096,
+      "host_llm_vram_gib": 5.5,
+      "kv_cache_vram_gib": 1.0,
+      "solis_device": "cpu",
+      "solis_vram_gib": 0.0,
+      "os_headroom_gib": 1.0
+    },
+    "cpu_only": {
+      "total_vram_gib": 0.0,
+      "host_llm_quant": "Q4_K_M",
+      "host_llm_context_tokens": 4096,
+      "host_llm_vram_gib": 0.0,
+      "kv_cache_vram_gib": 0.0,
+      "solis_device": "cpu",
+      "solis_vram_gib": 0.0,
+      "os_headroom_gib": 0.0
+    }
+  },
+  "offline_requirements": {
+    "requires_internet_at_runtime": false,
+    "requires_cloud_api_keys": false,
+    "modifies_gpu_power_settings": false,
+    "modifies_live_services": false
+  }
+}

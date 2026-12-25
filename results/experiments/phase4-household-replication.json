@@ -1,0 +1,125 @@
+{
+  "phase": "phase4",
+  "scope": "offline_household_6_8gb_replication_and_synthetic_jepa_512d",
+  "caveat": "JEPA 1024-D -> 512-D bridge and 3-hop planning run on deterministic synthetic multimodal latents; mount live V-JEPA 2 encoder embeddings via colab/02_jepa_platonic_align.ipynb to fit real-world video/desktop charts.",
+  "all_gates_passed": true,
+  "gates": {
+    "profile_schema_and_vram_budgets_valid": true,
+    "solis_256d_and_512d_under_50_mib": true,
+    "cpu_k8_latency_under_0_5ms": true,
+    "lean_anti_vacuity_pass": true,
+    "sandbox_isolation_pass": true,
+    "regression_battery_pass": true,
+    "jepa_512d_bridge_and_planning_pass": true,
+    "colab_notebooks_valid_nbformat4": true
+  },
+  "profile_budgets": {
+    "6gb_tier": {
+      "used_gib": 5.6,
+      "total_gib": 6.0
+    },
+    "8gb_tier": {
+      "used_gib": 7.5,
+      "total_gib": 8.0
+    }
+  },
+  "solis_256d_mib": 0.3808,
+  "solis_512d_mib": 1.511,
+  "cpu_k8_p50_ms": 0.3395,
+  "sandbox_mode": "bwrap",
+  "lean_anti_vacuity": {
+    "spec_lock_ok": true,
+    "spec_lock_errors": [],
+    "sorry_hits": [],
+    "custom_axioms": [],
+    "build_ok": true,
+    "witnesses": {
+      "SolisInvariants.unitSphere_nondegenerate_witness": {
+        "passed": true,
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "error": null
+      },
+      "SolisInvariants.unitSphere_orbit_k2_witness": {
+        "passed": true,
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "error": null
+      }
+    },
+    "counterexamples": {
+      "SolisInvariants.eulerStep_fails_unit_sphere_counterexample": {
+        "passed": true,
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "error": null
+      },
+      "SolisInvariants.brokenCayleyStep_fails_unit_sphere_counterexample": {
+        "passed": true,
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "error": null
+      }
+    },
+    "all_passed": true
+  },
+  "regression_battery": {
+    "all_passed": true,
+    "checks": {
+      "unit_sphere_k64_under_1e6": true,
+      "footprint_under_50_mib": true,
+      "anchor_retention_ge_99_9pct": true,
+      "dark_memory_k8_beats_controls": true,
+      "lean_zero_sorry": true,
+      "lean_spec_lock_intact": true,
+      "within_5s_budget": true
+    },
+    "elapsed_s": 0.1227,
+    "metrics": {
+      "unit_sphere_k64_max_err": 2.980232238769531e-07,
+      "footprint_mib": 0.3808,
+      "anchor_retention": 0.9999999999999999,
+      "dark_memory": {
+        "static_top1": 0.375,
+        "gamma0_k8_top1": 0.2812,
+        "solis_k8_top1": 0.9375
+      },
+      "lean_sorry_hits": [],
+      "lean_spec_lock_errors": []
+    }
+  },
+  "jepa_512d": {
+    "bridge_metrics": {
+      "train_cka": 0.9999222621512576,
+      "heldout_cka": 0.9999587526577366,
+      "heldout_top1": 1.0,
+      "heldout_top5": 1.0,
+      "heldout_cosine": 0.9998538800991423,
+      "heldout_rel_l2": 0.017105433270750956,
+      "orthogonality_error": 5.753796958275089e-07,
+      "roundtrip_rel_l2": 3.150837750781582e-08
+    },
+    "transition_metrics": {
+      "mean_step_cosine": 0.9999999342756687,
+      "mean_rel_error": 0.0003743297945784445,
+      "fitted_actions": 6.0
+    },
+    "artifact_roundtrip_max_diff": 0.0,
+    "planning_3hop_success_rate": 1.0,
+    "planning_3hop_mean_cosine": 0.9997,
+    "world_model_mib": 6.5169
+  },
+  "colab_notebooks": [
+    "01_kagome_phase_sweep.ipynb",
+    "02_jepa_platonic_align.ipynb",
+    "03_overnight_continual_arc.ipynb"
+  ]
+}

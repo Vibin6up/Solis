@@ -1,5 +1,12 @@
 """Canonical Platonic Mesh bus bridges (Arcuate-compatible)."""
 
+from localrsi.bus.jepa_bridge import (
+    JepaBridgeArtifact,
+    PlanResult,
+    ShortHopWorldModel,
+    fit_jepa_platonic_bridge,
+    make_synthetic_jepa_world_dataset,
+)
 from localrsi.bus.platonic_shm import (
     PLATONIC_COORDS_OFFSET,
     PLATONIC_CRC_OFFSET,
@@ -35,6 +42,7 @@ from localrsi.bus.procrustes import (
 )
 
 __all__ = [
+    "JepaBridgeArtifact",
     "PLATONIC_COORDS_OFFSET",
     "PLATONIC_CRC_OFFSET",
     "PLATONIC_FLAG_EOS",
@@ -51,15 +59,19 @@ __all__ = [
     "PLATONIC_RANK_K",
     "PLATONIC_TAP_MAGIC",
     "PLATONIC_TAP_VERSION",
+    "PlanResult",
     "PlatonicFrame",
     "PlatonicShmBus",
     "PlatonicTapFrame",
     "PlatonicTapHeader",
     "ProcrustesChart",
+    "ShortHopWorldModel",
     "compose_charts",
     "compute_nullspace_basis",
+    "fit_jepa_platonic_bridge",
     "fit_orthogonal_procrustes",
     "linear_cka",
+    "make_synthetic_jepa_world_dataset",
     "pack_platonic_key_bf16",
     "retrieval_metrics",
     "unpack_platonic_key_bf16",
