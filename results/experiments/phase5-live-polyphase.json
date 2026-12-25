@@ -1,0 +1,96 @@
+{
+  "phase": "phase5_exp2_live_polyphase",
+  "data_source": "/home/superman66c/Desktop/6upLabs/Building/Qwen4-LoopD/data/teacher_rollouts_t2_df2.bin",
+  "qwen3_ood_source": "/home/superman66c/Desktop/6upLabs/Building/RealTime-Speech/results/sprint5_platonic/brain_qwen3_states.pt",
+  "preregistration_sha256": "7d1193b27aec23923d5c92db6e4f4c2e2c77f117e61495f0e7b7d88531a4789b",
+  "n_phases": 3,
+  "hi_conf_p1_mean": 0.9966328938802084,
+  "lo_conf_p1_mean": 0.3491649627685547,
+  "buckets": {
+    "high_conf_id": {
+      "n_samples": 48,
+      "var_k8_mean": 0.03990114852786064,
+      "var_k16_mean": 0.03188816085457802,
+      "var_k16_std": 0.00268330960534513,
+      "lam_k8": -0.9567536407562889,
+      "lam_k16": -0.9075714791403442
+    },
+    "ambiguous_qwen4": {
+      "n_samples": 64,
+      "var_k8_mean": 0.06268882751464844,
+      "var_k16_mean": 0.07503823190927505,
+      "var_k16_std": 0.02128712087869644,
+      "lam_k8": -0.33714435731352016,
+      "lam_k16": -0.46154074906295894
+    },
+    "ood_unseen_qwen4": {
+      "n_samples": 64,
+      "var_k8_mean": 0.06563223153352737,
+      "var_k16_mean": 0.08343558013439178,
+      "var_k16_std": 0.026195483282208443,
+      "lam_k8": -0.325694937842331,
+      "lam_k16": -0.4550789480191643
+    },
+    "ood_scrambled_qwen4": {
+      "n_samples": 64,
+      "var_k8_mean": 0.07542327791452408,
+      "var_k16_mean": 0.10259898751974106,
+      "var_k16_std": 0.033347293734550476,
+      "lam_k8": -0.29917569252475607,
+      "lam_k16": -0.4285973579615953
+    },
+    "ood_cross_model_qwen3": {
+      "n_samples": 64,
+      "var_k8_mean": 0.07964454591274261,
+      "var_k16_mean": 0.11139656603336334,
+      "var_k16_std": 0.006457655690610409,
+      "lam_k8": -0.32049103054239103,
+      "lam_k16": -0.4174265805253558
+    }
+  },
+  "aurocs_k16": {
+    "ambiguous_qwen4_vs_hi_conf": 1.0,
+    "ood_unseen_qwen4_vs_hi_conf": 1.0,
+    "ood_scrambled_qwen4_vs_hi_conf": 1.0,
+    "ood_cross_model_qwen3_vs_hi_conf": 1.0
+  },
+  "ratios_k16": {
+    "ambiguous_qwen4_to_hi_conf": 2.3531687259674072,
+    "ood_unseen_qwen4_to_hi_conf": 2.616506814956665,
+    "ood_scrambled_qwen4_to_hi_conf": 3.217463493347168,
+    "ood_cross_model_qwen3_to_hi_conf": 3.493352174758911
+  },
+  "preregistered_predictions": [
+    {
+      "id": "U1_polyphase_ood_var_exceeds_hi_conf_k16",
+      "condition": "mean_phase_var(ood_cross_model_qwen3 or ood_scrambled_qwen4) > mean_phase_var(high_conf_id) at K=16",
+      "passed": true,
+      "observed": "ood_cross_model_qwen3=0.1114 vs hi_conf=0.0319"
+    },
+    {
+      "id": "U2_polyphase_ambiguous_var_exceeds_hi_conf_k16",
+      "condition": "mean_phase_var(ambiguous_qwen4) > mean_phase_var(high_conf_id) at K=16",
+      "passed": true,
+      "observed": "ambiguous=0.0750 vs hi_conf=0.0319"
+    },
+    {
+      "id": "U3_polyphase_auroc_ood_vs_id_ge_0_75",
+      "condition": "Exact Mann-Whitney AUROC(ood_cross_model_qwen3 vs high_conf_id) >= 0.75 at K=16",
+      "passed": true,
+      "observed": "AUROC(ood_cross_model_qwen3_vs_hi_conf)=1.0000"
+    },
+    {
+      "id": "U4_polyphase_ood_ratio_ge_1_5x_k16",
+      "condition": "var(ood_cross_model_qwen3) / var(high_conf_id) >= 1.5 at K=16",
+      "passed": true,
+      "observed": "ratio(ood_cross_model_qwen3/hi_conf)=3.49x"
+    }
+  ],
+  "predictions_passed": [
+    "U1_polyphase_ood_var_exceeds_hi_conf_k16",
+    "U2_polyphase_ambiguous_var_exceeds_hi_conf_k16",
+    "U3_polyphase_auroc_ood_vs_id_ge_0_75",
+    "U4_polyphase_ood_ratio_ge_1_5x_k16"
+  ],
+  "predictions_failed": []
+}
