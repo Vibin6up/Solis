@@ -89,9 +89,11 @@ class HouseholdMemoryStore:
         self.ledger_path = self.state_dir / "ledger.json"
         self.vocab_path = self.state_dir / "vocabulary.json"
         self.field_path = self.state_dir / "solis_field.pt"
+        self.mitosis_path = self.state_dir / "mitosis_channels.pt"
 
         self.core = core if core is not None else SolisCore(SolisCoreConfig())
         self.vocabulary = vocabulary if vocabulary is not None else StructuralVocabulary()
+        self.auto_mitosis: Any = None
         self.records: dict[str, MemoryRecord] = {}
         self.checkpoints: list[str] = []
 
@@ -124,6 +126,8 @@ class HouseholdMemoryStore:
         self.ledger_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         self.vocabulary.save_json(self.vocab_path)
         torch.save(self.core.holographic.field.detach().cpu(), self.field_path)
+        if self.auto_mitosis is not None:
+            torch.save(self.auto_mitosis.state_dict(), self.mitosis_path)
 
     def load(self) -> None:
         if self.ledger_path.is_file():
@@ -140,6 +144,13 @@ class HouseholdMemoryStore:
             with torch.no_grad():
                 self.core.holographic.field.copy_(saved_field)
             self.core._invalidate_cpu_cache()
+        if self.mitosis_path.is_file():
+            from localrsi.sleep.mitosis import AutoMitosisConsolidator
+
+            m_state = torch.load(self.mitosis_path, map_location="cpu", weights_only=True)
+            am = AutoMitosisConsolidator(core=self.core)
+            am.load_state_dict(m_state)
+            self.auto_mitosis = am
 
     def checkpoint(self, tag: str = "") -> str:
         ckpt_id = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:6]}"
@@ -157,6 +168,8 @@ class HouseholdMemoryStore:
         (target / "ledger.json").write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         self.vocabulary.save_json(target / "vocabulary.json")
         torch.save(self.core.holographic.field.detach().cpu(), target / "solis_field.pt")
+        if self.auto_mitosis is not None:
+            torch.save(self.auto_mitosis.state_dict(), target / "mitosis_channels.pt")
         self.checkpoints.append(ckpt_id)
         return ckpt_id
 
@@ -179,6 +192,18 @@ class HouseholdMemoryStore:
         )
         with torch.no_grad():
             self.core.holographic.field.copy_(saved_field)
+        ckpt_mitosis = target / "mitosis_channels.pt"
+        if ckpt_mitosis.is_file():
+            from localrsi.sleep.mitosis import AutoMitosisConsolidator
+
+            m_state = torch.load(ckpt_mitosis, map_location="cpu", weights_only=True)
+            am = AutoMitosisConsolidator(core=self.core)
+            am.load_state_dict(m_state)
+            self.auto_mitosis = am
+        else:
+            self.auto_mitosis = None
+            if self.mitosis_path.is_file():
+                self.mitosis_path.unlink()
         self.core._invalidate_cpu_cache()
         self.save()
         return target_id
@@ -269,7 +294,12 @@ class HouseholdMemoryStore:
             "identity": SOLIS_IDENTITY,
             "version": __version__,
             "memory_count": len(selected),
-            "footprint_mib": self.core.memory_bytes() / (1024 * 1024),
+            "channel_count": int(self.auto_mitosis.channel_count) if self.auto_mitosis is not None else 1,
+            "footprint_mib": (
+                self.auto_mitosis.memory_mib()
+                if self.auto_mitosis is not None
+                else self.core.memory_bytes() / (1024 * 1024)
+            ),
             "effective_ranks": self.core.holographic.effective_ranks(),
             "vocabulary_words": [
                 {"word_id": w.word_id, "promoted": w.promoted, "verified_domains": w.verified_domains()}
@@ -318,9 +348,18 @@ class HouseholdMemoryStore:
 
         pre_norm = self._measure_recall_norm(rec.key)
         z_k = self._to_unit_complex(rec.key)
-        self.core.holographic.forget(z_k)
+        z_v = self._to_unit_complex(rec.value)
+        v_norm = max(float(torch.linalg.vector_norm(z_v).item()), 1e-12)
+        if self.auto_mitosis is not None:
+            self.auto_mitosis.forget_episode(rec.key)
+            self.core.holographic.forget(z_k)
+            post_vec = self.auto_mitosis.read(rec.key)
+            post_norm = float(torch.linalg.vector_norm(post_vec).item())
+        else:
+            self.core.holographic.forget(z_k)
+            post_norm = self._measure_recall_norm(rec.key)
+        rel_norm = post_norm / v_norm
         self.core._invalidate_cpu_cache()
-        post_norm = self._measure_recall_norm(rec.key)
 
         now = _utc_now()
         rec.status = "forgotten"
@@ -334,7 +373,8 @@ class HouseholdMemoryStore:
             "memory_id": memory_id,
             "pre_delete_norm": pre_norm,
             "post_delete_norm": post_norm,
-            "dropped_to_baseline": bool(post_norm <= baseline_tol),
+            "target_rel_norm_after": rel_norm,
+            "dropped_to_baseline": bool(rel_norm <= baseline_tol),
         }
 
     def export_bundle(self, out_path: str | Path) -> Path:
@@ -361,25 +401,87 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("identify", help="Print Solis identity statement")
 
     p_ins = sub.add_parser("inspect", help="Inspect locally stored memories and vocabulary")
+    p_ins.add_argument("--state-dir", dest="state_dir", type=Path, default=argparse.SUPPRESS)
     p_ins.add_argument("--id", dest="memory_id", default=None)
     p_ins.add_argument("--domain", default=None)
     p_ins.add_argument("--include-forgotten", action="store_true")
 
     p_cor = sub.add_parser("correct", help="Correct a stored memory value")
+    p_cor.add_argument("--state-dir", dest="state_dir", type=Path, default=argparse.SUPPRESS)
     p_cor.add_argument("--id", dest="memory_id", required=True)
     p_cor.add_argument("--value-json", type=Path, required=True)
     p_cor.add_argument("--reason", default="")
 
     p_exp = sub.add_parser("export", help="Export readable JSON backup of memories and vocabulary")
+    p_exp.add_argument("--state-dir", dest="state_dir", type=Path, default=argparse.SUPPRESS)
     p_exp.add_argument("--out", type=Path, required=True)
 
     p_fgt = sub.add_parser("forget", help="Delete a memory binding cleanly from Solis Core")
+    p_fgt.add_argument("--state-dir", dest="state_dir", type=Path, default=argparse.SUPPRESS)
     p_fgt.add_argument("memory_id")
 
     p_rb = sub.add_parser("rollback", help="Roll back to a prior local checkpoint")
+    p_rb.add_argument("--state-dir", dest="state_dir", type=Path, default=argparse.SUPPRESS)
+    p_rb.add_argument("commit_id", nargs="?", default=None)
     p_rb.add_argument("--checkpoint", default=None)
 
+    p_dm = sub.add_parser("daemon", help="Run persistent read-only solisd daemon on /dev/shm")
+    p_dm.add_argument("--state-dir", dest="state_dir", type=Path, default=argparse.SUPPRESS)
+    p_dm.add_argument("--shm-name", default="strata_platonic_tap")
+    p_dm.add_argument("--read-only", action="store_true", default=True)
+    p_dm.add_argument("--retrieval-socket", type=Path, default=None)
+    p_dm.add_argument("--num-steps", type=int, default=8)
+    p_dm.add_argument("--n-phases", type=int, default=3)
+    p_dm.add_argument("--surprise-threshold", type=float, default=0.055)
+    p_dm.add_argument("--poll-ms", type=float, default=2.0)
+    p_dm.add_argument("--max-frames", type=int, default=None)
+
+    p_sl = sub.add_parser("sleep", help="Run unattended offline sleep consolidation")
+    p_sl.add_argument("--state-dir", dest="state_dir", type=Path, default=argparse.SUPPRESS)
+    p_sl.add_argument("--once", action="store_true", required=True)
+    p_sl.add_argument("--batch-size", type=int, default=8)
+    p_sl.add_argument("--min-anchor-retention", type=float, default=0.999)
+    p_sl.add_argument("--run-active-play", action="store_true", default=False)
+
+    p_demo = sub.add_parser("demo", help="Run fast offline end-to-end Solis demo (< 5s)")
+    p_demo.add_argument("--device", default="cpu", choices=("cpu", "cuda"))
+
     args = parser.parse_args(argv)
+    if args.cmd == "demo":
+        from localrsi.solis.demo import run_demo
+
+        run_demo(device=args.device)
+        return 0
+    if args.cmd == "daemon":
+        from localrsi.daemon.solisd import SolisDaemon, SolisDaemonConfig
+
+        cfg = SolisDaemonConfig(
+            shm_name=args.shm_name,
+            state_dir=args.state_dir,
+            read_only=True,
+            retrieval_socket=args.retrieval_socket,
+            num_steps=args.num_steps,
+            n_phases=args.n_phases,
+            surprise_var_threshold=args.surprise_threshold,
+            poll_interval_s=args.poll_ms / 1000.0,
+            max_frames=args.max_frames,
+        )
+        stats = SolisDaemon(cfg).run(install_signals=True)
+        print(json.dumps(stats, indent=2))
+        return 0
+    if args.cmd == "sleep":
+        from localrsi.sleep.sleep_runner import SleepRunner
+
+        runner = SleepRunner(
+            state_dir=args.state_dir,
+            batch_size=args.batch_size,
+            min_anchor_retention=args.min_anchor_retention,
+            run_active_play=args.run_active_play,
+        )
+        receipt = runner.run_once()
+        print(json.dumps(receipt.to_dict(), indent=2))
+        return 0 if receipt.committed else 2
+
     store = HouseholdMemoryStore(state_dir=args.state_dir)
 
     if args.cmd == "identify":
@@ -406,7 +508,7 @@ def main(argv: list[str] | None = None) -> int:
         res = store.forget(args.memory_id)
         print(json.dumps(res, indent=2))
     elif args.cmd == "rollback":
-        ckpt = store.rollback(args.checkpoint)
+        ckpt = store.rollback(args.commit_id or args.checkpoint)
         print(json.dumps({"rolled_back_to": ckpt}, indent=2))
     return 0
 

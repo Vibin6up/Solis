@@ -20,6 +20,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+import time
+
 import torch
 from torch import Tensor
 
@@ -442,11 +444,14 @@ class AutoMitosisConsolidator:
         mu: float = 1e-4,
         lam: float = 50.0,
         nullspace_rtol: float = 1e-6,
+        pack_mode: str = "isometric",
     ) -> None:
         if not (0.0 < utilization_threshold <= 1.0):
             raise ValueError(
                 f"utilization_threshold must be in (0, 1], got {utilization_threshold}."
             )
+        if pack_mode not in ("isometric", "spinor"):
+            raise ValueError(f"pack_mode must be 'isometric' or 'spinor', got {pack_mode!r}.")
         self.core = core
         self.surprise_gate = surprise_gate if surprise_gate is not None else SurpriseGate()
         self.fast_band = int(fast_band)
@@ -456,6 +461,7 @@ class AutoMitosisConsolidator:
         self.mu = float(mu)
         self.lam = float(lam)
         self.nullspace_rtol = float(nullspace_rtol)
+        self.pack_mode = str(pack_mode)
 
         self._protected_keys_c: Tensor | None = None  # [d_k, N_anc] complex64
         self._anchor_rank: int = 0
@@ -504,9 +510,22 @@ class AutoMitosisConsolidator:
         """Snapshot ``core.holographic.field[slow_band]`` as the anchor template for daughter channels."""
         self._anchor_field_base = self.core.holographic.field[self.slow_band].detach().clone()
 
+    def _pack_unit(self, x: Tensor | list[float]) -> Tensor:
+        t = (
+            x.to(device=self.device)
+            if isinstance(x, Tensor)
+            else torch.tensor(x, device=self.device, dtype=torch.float32)
+        )
+        if torch.is_complex(t) or self.pack_mode == "isometric":
+            return _isometric_pack_unit(t, device=self.device, eps=self.core.config.eps)
+        tf = t.to(dtype=torch.float32)
+        z = self.core._pack_complex_keys(tf)
+        norms = torch.linalg.vector_norm(z, ord=2, dim=-1, keepdim=True)
+        return z / torch.clamp(norms, min=self.core.config.eps)
+
     def register_protected_keys(self, keys: Tensor) -> int:
         """Register protected anchor keys and snapshot the anchor operator baseline."""
-        z = _isometric_pack_unit(keys, device=self.device, eps=self.core.config.eps)
+        z = self._pack_unit(keys)
         cols = z.unsqueeze(1) if z.ndim == 1 else z.T.contiguous()
         if cols.shape[0] != self.core.complex_dim:
             raise ValueError(
@@ -528,8 +547,8 @@ class AutoMitosisConsolidator:
         decision = self.surprise_gate.evaluate(event, core=self.core)
         if not decision.admitted:
             return decision
-        z_k = _isometric_pack_unit(event.key, device=self.device, eps=self.core.config.eps)
-        z_v = _isometric_pack_unit(event.expected_value, device=self.device, eps=self.core.config.eps)
+        z_k = self._pack_unit(event.key)
+        z_v = self._pack_unit(event.expected_value)
         if z_k.ndim != 1 or z_v.ndim != 1:
             raise ValueError("online_wake_step expects single key and value vectors.")
         self.core.holographic.write(z_k, z_v, dt=0.0, bands=[self.fast_band])
@@ -539,16 +558,18 @@ class AutoMitosisConsolidator:
     def _active_routed_channels(self) -> list[RoutedMitosisChannel]:
         return [ch for ch in self.channels if ch.active and ch.g_coupling != 0.0]
 
-    def _route_indices(self, z_q: Tensor) -> list[tuple[RoutedMitosisChannel, Tensor]]:
-        """Assign each query in ``[B, d_k]`` to the active channel with max ``Re(k^H q)``."""
+    def _channel_similarity_scores(
+        self, z_q: Tensor
+    ) -> tuple[list[RoutedMitosisChannel], Tensor]:
+        """Return active candidate channels and ``[n_candidates, B]`` max ``Re(k^H q)`` scores."""
         routed = self._active_routed_channels()
         b_sz = z_q.shape[0]
         if not routed:
-            return [(self.channels[0], torch.arange(b_sz, device=z_q.device))]
+            return [self.channels[0]], torch.zeros((1, b_sz), device=z_q.device, dtype=torch.float32)
 
         candidates = [ch for ch in routed if ch.episode_keys is not None and ch.episode_keys.shape[1] > 0]
         if not candidates:
-            return [(routed[0], torch.arange(b_sz, device=z_q.device))]
+            return [routed[0]], torch.zeros((1, b_sz), device=z_q.device, dtype=torch.float32)
 
         q_re = z_q.real
         q_im = z_q.imag
@@ -559,7 +580,11 @@ class AutoMitosisConsolidator:
             k_im = ch.episode_keys.imag
             sim = q_re @ k_re + q_im @ k_im  # [B, n_ep]
             scores[ci] = sim.max(dim=1).values
+        return candidates, scores
 
+    def _route_indices(self, z_q: Tensor) -> list[tuple[RoutedMitosisChannel, Tensor]]:
+        """Assign each query in ``[B, d_k]`` to the active channel with max ``Re(k^H q)``."""
+        candidates, scores = self._channel_similarity_scores(z_q)
         best_idx = scores.argmax(dim=0)  # [B]
         assignments: list[tuple[RoutedMitosisChannel, Tensor]] = []
         for ci, ch in enumerate(candidates):
@@ -570,7 +595,7 @@ class AutoMitosisConsolidator:
 
     def read(self, keys: Tensor) -> Tensor:
         """Content-addressed readout across active routed channels (exact ``0.0`` diff when ``g=0``)."""
-        z_k = _isometric_pack_unit(keys, device=self.device, eps=self.core.config.eps)
+        z_k = self._pack_unit(keys)
         single = z_k.ndim == 1
         z_q = z_k.unsqueeze(0) if single else z_k
         d_v = self.core.holographic.val_dim
@@ -578,6 +603,122 @@ class AutoMitosisConsolidator:
         for ch, idxs in self._route_indices(z_q):
             out[idxs] = z_q[idxs] @ ch.field.T
         return out.squeeze(0) if single else out
+
+    def route_and_refine(
+        self,
+        queries: Tensor,
+        routing_mode: str = "top2_polyphase",
+        top_k: int = 2,
+        num_steps: int = 16,
+        n_phases: int = 3,
+        lyapunov_weight: float = 0.10,
+        track_lyapunov: bool = True,
+    ) -> dict[str, Any]:
+        """Route noisy/degraded real ``256-PC`` queries across channels and refine on ``SolisCore``.
+
+        Modes:
+        - ``"argmax_raw"``: single-channel ``Re(k^H q)`` argmax readout (no refinement).
+        - ``"argmax_refined"``: single-channel argmax + ``SolisCore`` ``polyphase_n3`` refinement.
+        - ``"top2_polyphase"``: top-``k`` candidate fan-out scored by
+          ``phase_variance + lyapunov_weight * mean_lyapunov`` (lower = tighter contraction).
+        """
+        if routing_mode not in ("argmax_raw", "argmax_refined", "top2_polyphase"):
+            raise ValueError(f"Unsupported routing_mode {routing_mode!r}.")
+        if top_k < 1:
+            raise ValueError(f"top_k must be >= 1, got {top_k}.")
+        single = queries.ndim == 1
+        q_2d = (queries.unsqueeze(0) if single else queries).to(
+            device=self.device, dtype=torch.float32
+        )
+        b_sz = int(q_2d.shape[0])
+        z_q = self._pack_unit(q_2d)
+        candidates, scores = self._channel_similarity_scores(z_q)
+        n_cand = len(candidates)
+        eff_k = min(int(top_k), n_cand)
+        topk_vals, topk_idxs = torch.topk(scores.T, k=eff_k, dim=1)  # [B, eff_k]
+        _ = topk_vals
+        all_idx_map = {id(ch): i for i, ch in enumerate(self.channels)}
+
+        refined_out = torch.empty((b_sz, self.core.platonic_dim), device=self.device, dtype=torch.float32)
+        sel_ch_indices = torch.empty(b_sz, device=self.device, dtype=torch.long)
+        sel_ch_ids: list[str] = []
+        sel_pvars = torch.zeros(b_sz, device=self.device, dtype=torch.float32)
+        sel_lyaps = torch.zeros(b_sz, device=self.device, dtype=torch.float32)
+        per_q_ms: list[float] = []
+
+        orig_norms = torch.linalg.vector_norm(q_2d, ord=2, dim=-1, keepdim=True)
+        eps = self.core.config.eps
+
+        for qi in range(b_sz):
+            t0_ns = time.perf_counter_ns()
+            q_i = q_2d[qi]
+            if routing_mode == "argmax_raw":
+                ci = int(topk_idxs[qi, 0].item())
+                ch = candidates[ci]
+                z_out = ch.field @ z_q[qi]
+                r_raw = torch.stack((z_out.real, z_out.imag), dim=-1).reshape(-1).to(torch.float32)
+                r_norm = torch.linalg.vector_norm(r_raw, ord=2)
+                refined_out[qi] = r_raw * (orig_norms[qi] / torch.clamp(r_norm, min=eps))
+                sel_ch_indices[qi] = all_idx_map[id(ch)]
+                sel_ch_ids.append(ch.channel_id)
+            elif routing_mode == "argmax_refined":
+                ci = int(topk_idxs[qi, 0].item())
+                ch = candidates[ci]
+                res = self.core.refine_key(
+                    q_i,
+                    num_steps=num_steps,
+                    track_lyapunov=track_lyapunov,
+                    n_phases_override=n_phases,
+                    field_override=ch.field,
+                )
+                refined_out[qi] = res.refined_key
+                sel_ch_indices[qi] = all_idx_map[id(ch)]
+                sel_ch_ids.append(ch.channel_id)
+                sel_pvars[qi] = float(res.mean_phase_variance)
+                sel_lyaps[qi] = float(res.trace.mean_lyapunov) if res.trace is not None else 0.0
+            else:
+                best_score = float("inf")
+                best_res = None
+                best_ch = candidates[int(topk_idxs[qi, 0].item())]
+                for slot in range(eff_k):
+                    ci = int(topk_idxs[qi, slot].item())
+                    ch = candidates[ci]
+                    res = self.core.refine_key(
+                        q_i,
+                        num_steps=num_steps,
+                        track_lyapunov=track_lyapunov,
+                        n_phases_override=n_phases,
+                        field_override=ch.field,
+                    )
+                    lam = float(res.trace.mean_lyapunov) if res.trace is not None else 0.0
+                    pvar = float(res.mean_phase_variance)
+                    cand_score = pvar + float(lyapunov_weight) * lam
+                    if cand_score < best_score:
+                        best_score = cand_score
+                        best_res = res
+                        best_ch = ch
+                assert best_res is not None
+                refined_out[qi] = best_res.refined_key
+                sel_ch_indices[qi] = all_idx_map[id(best_ch)]
+                sel_ch_ids.append(best_ch.channel_id)
+                sel_pvars[qi] = float(best_res.mean_phase_variance)
+                sel_lyaps[qi] = float(best_res.trace.mean_lyapunov) if best_res.trace is not None else 0.0
+            per_q_ms.append((time.perf_counter_ns() - t0_ns) / 1_000_000.0)
+
+        # Map candidate-local topk_idxs into full self.channels indices
+        cand_to_global = torch.tensor(
+            [all_idx_map[id(ch)] for ch in candidates], device=self.device, dtype=torch.long
+        )
+        global_cands = cand_to_global[topk_idxs]
+        return {
+            "refined_keys": refined_out.squeeze(0) if single else refined_out,
+            "selected_channel_indices": sel_ch_indices.squeeze(0) if single else sel_ch_indices,
+            "selected_channel_ids": sel_ch_ids,
+            "phase_variances": sel_pvars.squeeze(0) if single else sel_pvars,
+            "lyapunovs": sel_lyaps.squeeze(0) if single else sel_lyaps,
+            "candidate_indices": global_cands.squeeze(0) if single else global_cands,
+            "per_query_latency_ms": per_q_ms,
+        }
 
     def _collect_probe_keys_complex(self) -> Tensor | None:
         parts: list[Tensor] = []
@@ -634,11 +775,11 @@ class AutoMitosisConsolidator:
             }
 
         k_cols = torch.stack(
-            [_isometric_pack_unit(ev.key, device=self.device, eps=self.core.config.eps) for ev, _ in drained],
+            [self._pack_unit(ev.key) for ev, _ in drained],
             dim=1,
         )
         v_cols = torch.stack(
-            [_isometric_pack_unit(ev.expected_value, device=self.device, eps=self.core.config.eps) for ev, _ in drained],
+            [self._pack_unit(ev.expected_value) for ev, _ in drained],
             dim=1,
         )
         n_in = int(k_cols.shape[1])
@@ -718,16 +859,56 @@ class AutoMitosisConsolidator:
             "used_nullspace_dim": int(metrics["used_nullspace_dim"]),
         }
 
-    def forget_episode(self, key: Tensor) -> dict[str, Any]:
-        """Surgically unbind ``key`` inside its owning channel without touching siblings or routing."""
-        z_k = _isometric_pack_unit(key, device=self.device, eps=self.core.config.eps)
+    def forget_episode(self, key: Tensor | list[float]) -> dict[str, Any]:
+        """Surgically unbind ``key`` inside its owning channel while preserving anchors & siblings.
+
+        Uses exact oblique nullspace projection onto the orthogonal complement of
+        ``K_anchor`` and sibling episodes in the channel so both ``(F + dF) k == 0``
+        and ``dF k_keep == 0`` to floating-point precision even for correlated real
+        embeddings. Falls back to rank-1 subtraction if ``key`` lies entirely in the
+        span of ``K_keep``.
+        """
+        z_k = self._pack_unit(key)
         if z_k.ndim != 1:
             raise ValueError("forget_episode expects a single key vector.")
         ch, _ = self._route_indices(z_k.unsqueeze(0))[0]
         with torch.no_grad():
-            cur_v = ch.field @ z_k
+            f64 = ch.field.to(dtype=torch.complex128)
+            k64 = z_k.to(dtype=torch.complex128)
+            cur_v = f64 @ k64
             before_norm = float(torch.linalg.vector_norm(cur_v).item())
-            ch.field.sub_(torch.outer(cur_v, z_k.conj()))
+
+            keep_parts: list[Tensor] = []
+            if self._protected_keys_c is not None and self._protected_keys_c.shape[1] > 0:
+                kp = self._protected_keys_c.to(dtype=torch.complex128)
+                sim_p = (kp.conj().T @ k64).abs()
+                mask_p = sim_p < (1.0 - 1e-5)
+                if mask_p.any():
+                    keep_parts.append(kp[:, mask_p])
+            if ch.episode_keys is not None and ch.episode_keys.shape[1] > 0:
+                ke = ch.episode_keys.to(dtype=torch.complex128)
+                sim_e = (ke.conj().T @ k64).abs()
+                mask_e = sim_e < (1.0 - 1e-5)
+                if mask_e.any():
+                    keep_parts.append(ke[:, mask_e])
+
+            df64: Tensor | None = None
+            if keep_parts:
+                k_keep = torch.cat(keep_parts, dim=1)
+                u_k, sv_k, _ = torch.linalg.svd(k_keep, full_matrices=True)
+                sv_max = float(sv_k[0].item()) if sv_k.numel() > 0 else 0.0
+                rank_k = int((sv_k > (self.nullspace_rtol * max(sv_max, 1e-12))).sum().item())
+                if rank_k < f64.shape[1]:
+                    n_basis = u_k[:, rank_k:]
+                    k_perp = n_basis @ (n_basis.conj().T @ k64)
+                    denom = torch.dot(k_perp.conj(), k64)
+                    if float(denom.abs().item()) > 1e-6:
+                        df64 = -torch.outer(cur_v, (k_perp / denom.conj()).conj())
+
+            if df64 is None:
+                df64 = -torch.outer(cur_v, k64.conj())
+
+            ch.field.add_(df64.to(dtype=ch.field.dtype))
             after_v = ch.field @ z_k
             residual_norm = float(torch.linalg.vector_norm(after_v).item())
         if ch.is_base_alias:
@@ -738,6 +919,141 @@ class AutoMitosisConsolidator:
             "residual_norm": residual_norm,
             "relative_norm": residual_norm / max(before_norm, 1e-12),
         }
+
+    def snapshot(self) -> dict[str, Any]:
+        """Capture an atomic deep-copy snapshot of core field and all routed channels."""
+        return {
+            "core_field": self.core.holographic.field.detach().clone(),
+            "protected_keys": (
+                None if self._protected_keys_c is None else self._protected_keys_c.detach().clone()
+            ),
+            "anchor_rank": int(self._anchor_rank),
+            "anchor_field_base": (
+                None if self._anchor_field_base is None else self._anchor_field_base.detach().clone()
+            ),
+            "cycle_idx": int(self._cycle_idx),
+            "spawn_events": [dict(ev) for ev in self.spawn_events],
+            "channels": [
+                {
+                    "channel_id": ch.channel_id,
+                    "field": None if ch.is_base_alias else ch.field.detach().clone(),
+                    "episode_keys": None if ch.episode_keys is None else ch.episode_keys.detach().clone(),
+                    "g_coupling": float(ch.g_coupling),
+                    "created_cycle": int(ch.created_cycle),
+                    "active": bool(ch.active),
+                    "is_base_alias": bool(ch.is_base_alias),
+                }
+                for ch in self.channels
+            ],
+        }
+
+    def restore(self, snap: dict[str, Any]) -> None:
+        """Atomically restore core field and all routed channels from ``snapshot()``."""
+        with torch.no_grad():
+            self.core.holographic.field.copy_(snap["core_field"].to(device=self.device))
+        prot = snap["protected_keys"]
+        self._protected_keys_c = None if prot is None else prot.detach().to(device=self.device).clone()
+        self._anchor_rank = int(snap["anchor_rank"])
+        base = snap["anchor_field_base"]
+        self._anchor_field_base = None if base is None else base.detach().to(device=self.device).clone()
+        self._cycle_idx = int(snap["cycle_idx"])
+        self.spawn_events = [dict(ev) for ev in snap["spawn_events"]]
+        restored: list[RoutedMitosisChannel] = []
+        for entry in snap["channels"]:
+            is_alias = bool(entry["is_base_alias"])
+            fld = (
+                self.core.holographic.field[self.slow_band]
+                if is_alias
+                else entry["field"].detach().to(device=self.device).clone()
+            )
+            ek = entry["episode_keys"]
+            restored.append(
+                RoutedMitosisChannel(
+                    channel_id=str(entry["channel_id"]),
+                    field=fld,
+                    episode_keys=None if ek is None else ek.detach().to(device=self.device).clone(),
+                    g_coupling=float(entry["g_coupling"]),
+                    created_cycle=int(entry["created_cycle"]),
+                    active=bool(entry["active"]),
+                    is_base_alias=is_alias,
+                )
+            )
+        self.channels = restored
+        self.core._invalidate_cpu_cache()
+
+    def state_dict(self) -> dict[str, Any]:
+        """Serialize routed mitosis state as pure CPU tensors & Python primitives (``weights_only=True`` safe)."""
+        return {
+            "fast_band": int(self.fast_band),
+            "slow_band": int(self.slow_band),
+            "utilization_threshold": float(self.utilization_threshold),
+            "batch_margin": int(self.batch_margin),
+            "mu": float(self.mu),
+            "lam": float(self.lam),
+            "nullspace_rtol": float(self.nullspace_rtol),
+            "pack_mode": self.pack_mode,
+            "anchor_rank": int(self._anchor_rank),
+            "cycle_idx": int(self._cycle_idx),
+            "protected_keys": (
+                None if self._protected_keys_c is None else self._protected_keys_c.detach().cpu()
+            ),
+            "anchor_field_base": (
+                None if self._anchor_field_base is None else self._anchor_field_base.detach().cpu()
+            ),
+            "spawn_events": [dict(ev) for ev in self.spawn_events],
+            "channels": [
+                {
+                    "channel_id": ch.channel_id,
+                    "field": None if ch.is_base_alias else ch.field.detach().cpu(),
+                    "episode_keys": None if ch.episode_keys is None else ch.episode_keys.detach().cpu(),
+                    "g_coupling": float(ch.g_coupling),
+                    "created_cycle": int(ch.created_cycle),
+                    "active": bool(ch.active),
+                    "is_base_alias": bool(ch.is_base_alias),
+                }
+                for ch in self.channels
+            ],
+        }
+
+    def load_state_dict(self, state: dict[str, Any]) -> None:
+        """Load state saved by ``state_dict()`` into this consolidator."""
+        self.fast_band = int(state["fast_band"])
+        self.slow_band = int(state["slow_band"])
+        self.utilization_threshold = float(state["utilization_threshold"])
+        self.batch_margin = int(state["batch_margin"])
+        self.mu = float(state["mu"])
+        self.lam = float(state["lam"])
+        self.nullspace_rtol = float(state["nullspace_rtol"])
+        self.pack_mode = str(state.get("pack_mode", "isometric"))
+        self._anchor_rank = int(state["anchor_rank"])
+        self._cycle_idx = int(state["cycle_idx"])
+        prot = state["protected_keys"]
+        self._protected_keys_c = None if prot is None else prot.to(device=self.device).detach().clone()
+        base = state["anchor_field_base"]
+        self._anchor_field_base = None if base is None else base.to(device=self.device).detach().clone()
+        self.spawn_events = [dict(ev) for ev in state.get("spawn_events", [])]
+        loaded: list[RoutedMitosisChannel] = []
+        for entry in state["channels"]:
+            is_alias = bool(entry["is_base_alias"])
+            fld = (
+                self.core.holographic.field[self.slow_band]
+                if is_alias
+                else entry["field"].to(device=self.device).detach().clone()
+            )
+            ek = entry["episode_keys"]
+            loaded.append(
+                RoutedMitosisChannel(
+                    channel_id=str(entry["channel_id"]),
+                    field=fld,
+                    episode_keys=None if ek is None else ek.to(device=self.device).detach().clone(),
+                    g_coupling=float(entry["g_coupling"]),
+                    created_cycle=int(entry["created_cycle"]),
+                    active=bool(entry["active"]),
+                    is_base_alias=is_alias,
+                )
+            )
+        self.channels = loaded
+        self.core._invalidate_cpu_cache()
 
     def memory_bytes(self) -> int:
         total = self.core.memory_bytes()

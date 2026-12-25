@@ -619,12 +619,19 @@ class SolisCore(nn.Module):
         n_phases_override: int | None = None,
         alpha_schedule_override: str | None = None,
         alpha_min_override: float | None = None,
+        field_override: Tensor | None = None,
     ) -> RefinementResult:
         """Loop ``K`` exact ``fp32`` Cayley + residual SU(2) spinor LLG steps (or ablation)."""
         if key.dtype != torch.float32:
             raise TypeError(f"SolisCore.refine_key requires float32 input, got {key.dtype}.")
         if key.shape[-1] != self.platonic_dim:
             raise ValueError(f"Expected last dim {self.platonic_dim}, got {key.shape[-1]}.")
+        if field_override is not None:
+            if field_override.shape != (self.complex_dim, self.complex_dim):
+                raise ValueError(
+                    f"field_override must have shape ({self.complex_dim}, {self.complex_dim}), "
+                    f"got {tuple(field_override.shape)}."
+                )
 
         cfg = self.config
         eff_n_phases = int(cfg.n_phases if n_phases_override is None else n_phases_override)
@@ -803,7 +810,11 @@ class SolisCore(nn.Module):
                     run_b = batch_flat
                 x0 = x_run
                 x_cur = x_run
-                f_eff_t = self._effective_field_matrix(x_2d.device).T.contiguous()
+                f_eff_t = (
+                    field_override.to(device=x_2d.device, dtype=torch.complex64).T.contiguous()
+                    if field_override is not None
+                    else self._effective_field_matrix(x_2d.device).T.contiguous()
+                )
                 w_kag = (
                     self.kagome.dense_coupling_matrix().to(device=x_2d.device, dtype=torch.float32)
                     if g_kagome != 0.0
@@ -856,6 +867,7 @@ class SolisCore(nn.Module):
 
         if (
             use_fast_path
+            and field_override is None
             and eff_n_phases == 1
             and mode in (AblationMode.NONE, AblationMode.NO_PRECESSION, AblationMode.NO_DAMPING)
             and key.device.type == "cpu"
@@ -914,7 +926,11 @@ class SolisCore(nn.Module):
             s = spinors_to_bloch(psi)
             s0 = s
 
-            f_eff_t = self._effective_field_matrix(x_2d.device).T.contiguous()
+            f_eff_t = (
+                field_override.to(device=x_2d.device, dtype=torch.complex64).T.contiguous()
+                if field_override is not None
+                else self._effective_field_matrix(x_2d.device).T.contiguous()
+            )
             w_kag = (
                 self.kagome.dense_coupling_matrix().to(device=x_2d.device, dtype=torch.float32)
                 if g_kagome != 0.0
@@ -1006,15 +1022,19 @@ class SolisCore(nn.Module):
         verify_crc: bool = True,
         track_lyapunov: bool = False,
         device: str | torch.device | None = None,
+        frame: PlatonicFrame | None = None,
+        n_phases_override: int | None = None,
     ) -> tuple[PlatonicFrame, RefinementResult] | None:
         """Read latest CRC-verified 256-PC key from ``in_bus``, refine, and optionally publish."""
-        frame = in_bus.read_latest(verify_crc=verify_crc)
+        if frame is None:
+            frame = in_bus.read_latest(verify_crc=verify_crc)
         if frame is None:
             return None
+        eff_n_phases = int(self.config.n_phases if n_phases_override is None else n_phases_override)
         target_dev = torch.device(device) if device is not None else self._ez.device
         if (
             target_dev.type == "cpu"
-            and self.config.n_phases == 1
+            and eff_n_phases == 1
             and self.config.ablation_mode in (AblationMode.NONE, AblationMode.NO_PRECESSION, AblationMode.NO_DAMPING)
             and not track_lyapunov
             and self.config.norm_blend == 0.0
@@ -1069,7 +1089,12 @@ class SolisCore(nn.Module):
             return frame, res
 
         key_t = frame.to_torch(device=target_dev)
-        res = self.refine_key(key_t, num_steps=num_steps, track_lyapunov=track_lyapunov)
+        res = self.refine_key(
+            key_t,
+            num_steps=num_steps,
+            track_lyapunov=track_lyapunov,
+            n_phases_override=eff_n_phases,
+        )
         if out_bus is not None:
             out_norm = float(torch.linalg.vector_norm(res.refined_key).item())
             out_bus.publish_frame(

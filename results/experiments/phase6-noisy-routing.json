@@ -1,0 +1,172 @@
+{
+  "phase": "phase6_noisy_multichannel_routing",
+  "tap_mode": "replayed_real",
+  "data_source": "/home/superman66c/Desktop/6upLabs/Building/Qwen4-LoopD/data/teacher_rollouts_t2_df2.bin",
+  "preregistration_sha256": "165f69f239b6300dea62e6ae7c978ea1924ba1f024847516afb09b201f793482",
+  "pca_explained_var_l23": 0.9787201514622703,
+  "real_episode_cosine_stats": {
+    "mean": -0.00322091972653703,
+    "std": 0.06711693015985686,
+    "p50": -0.011969713397819359,
+    "p90": 0.07708002015473879,
+    "max": 0.9459932834449524
+  },
+  "n_anchors": 28,
+  "loads": [
+    64,
+    128,
+    256
+  ],
+  "num_steps": 16,
+  "gpu0_delta_mib": 0.0,
+  "results_by_n": {
+    "64": {
+      "channel_count": 2,
+      "memory_mib": 0.7206,
+      "anchor_retention": 0.9999997636730029,
+      "step0_max_diff": 0.0,
+      "modes": {
+        "argmax_raw": {
+          "channel_routing_accuracy": 1.0,
+          "top2_oracle_recall": 1.0,
+          "top1_retrieval": 1.0,
+          "mean_cosine": 0.39033896289520353,
+          "mean_phase_variance": 0.0,
+          "mean_lyapunov": 0.0,
+          "cpu_p50_ms": 0.0234245,
+          "cpu_p99_ms": 0.03420029999999997
+        },
+        "argmax_refined": {
+          "channel_routing_accuracy": 1.0,
+          "top2_oracle_recall": 1.0,
+          "top1_retrieval": 1.0,
+          "mean_cosine": 0.6643911623319796,
+          "mean_phase_variance": 0.049754150211811066,
+          "mean_lyapunov": -0.6990014910697937,
+          "cpu_p50_ms": 3.4339655000000002,
+          "cpu_p99_ms": 15.419573599999953
+        },
+        "top2_polyphase": {
+          "channel_routing_accuracy": 1.0,
+          "top2_oracle_recall": 1.0,
+          "top1_retrieval": 1.0,
+          "mean_cosine": 0.6643911623319796,
+          "mean_phase_variance": 0.049754150211811066,
+          "mean_lyapunov": -0.6990014910697937,
+          "cpu_p50_ms": 7.0798695,
+          "cpu_p99_ms": 11.560605079999997
+        }
+      }
+    },
+    "128": {
+      "channel_count": 3,
+      "memory_mib": 0.9081,
+      "anchor_retention": 0.9999997612422362,
+      "step0_max_diff": 0.0,
+      "modes": {
+        "argmax_raw": {
+          "channel_routing_accuracy": 1.0,
+          "top2_oracle_recall": 1.0,
+          "top1_retrieval": 1.0,
+          "mean_cosine": 0.4127890260044663,
+          "mean_phase_variance": 0.0,
+          "mean_lyapunov": 0.0,
+          "cpu_p50_ms": 0.023265,
+          "cpu_p99_ms": 0.027547600000000002
+        },
+        "argmax_refined": {
+          "channel_routing_accuracy": 1.0,
+          "top2_oracle_recall": 1.0,
+          "top1_retrieval": 1.0,
+          "mean_cosine": 0.6849719660224637,
+          "mean_phase_variance": 0.05059424415230751,
+          "mean_lyapunov": -0.7000797390937805,
+          "cpu_p50_ms": 3.46766,
+          "cpu_p99_ms": 8.826561650000013
+        },
+        "top2_polyphase": {
+          "channel_routing_accuracy": 1.0,
+          "top2_oracle_recall": 1.0,
+          "top1_retrieval": 1.0,
+          "mean_cosine": 0.6849719660224637,
+          "mean_phase_variance": 0.05059424415230751,
+          "mean_lyapunov": -0.7000797390937805,
+          "cpu_p50_ms": 6.9269099999999995,
+          "cpu_p99_ms": 14.510369990000006
+        }
+      }
+    },
+    "256": {
+      "channel_count": 5,
+      "memory_mib": 1.2831,
+      "anchor_retention": 0.9999997682681254,
+      "step0_max_diff": 0.0,
+      "modes": {
+        "argmax_raw": {
+          "channel_routing_accuracy": 1.0,
+          "top2_oracle_recall": 1.0,
+          "top1_retrieval": 1.0,
+          "mean_cosine": 0.40778501189215527,
+          "mean_phase_variance": 0.0,
+          "mean_lyapunov": 0.0,
+          "cpu_p50_ms": 0.023274999999999997,
+          "cpu_p99_ms": 0.0272025
+        },
+        "argmax_refined": {
+          "channel_routing_accuracy": 1.0,
+          "top2_oracle_recall": 1.0,
+          "top1_retrieval": 1.0,
+          "mean_cosine": 0.6782211541209646,
+          "mean_phase_variance": 0.051426056772470474,
+          "mean_lyapunov": -0.6921290159225464,
+          "cpu_p50_ms": 3.5182345,
+          "cpu_p99_ms": 7.822591199999964
+        },
+        "top2_polyphase": {
+          "channel_routing_accuracy": 0.99609375,
+          "top2_oracle_recall": 1.0,
+          "top1_retrieval": 1.0,
+          "mean_cosine": 0.6776138188260494,
+          "mean_phase_variance": 0.05136900395154953,
+          "mean_lyapunov": -0.6922881603240967,
+          "cpu_p50_ms": 6.952505,
+          "cpu_p99_ms": 9.021049
+        }
+      }
+    }
+  },
+  "preregistered_predictions": [
+    {
+      "id": "NR1_top2_polyphase_improves_routing_accuracy",
+      "condition": "At N=128 and N=256, top2_polyphase achieves strictly higher channel_routing_accuracy than single-channel argmax",
+      "passed": false,
+      "observed": "N128: top2=100.0% vs argmax=100.0% | N256: top2=99.6% vs argmax=100.0%"
+    },
+    {
+      "id": "NR2_top2_polyphase_improves_e2e_top1",
+      "condition": "At N=128 and N=256, top2_polyphase achieves strictly higher end-to-end top1_retrieval than both argmax_raw and argmax_refined",
+      "passed": false,
+      "observed": "N128: top2=100.0% vs raw=100.0%, ref=100.0% | N256: top2=100.0% vs raw=100.0%, ref=100.0%"
+    },
+    {
+      "id": "NR3_anchor_retention_and_step0_preserved",
+      "condition": "Across N=64, 128, 256, anchor_retention >= 0.999, step0_max_diff == 0.0, and memory_mib < 50.0",
+      "passed": true,
+      "observed": "N=64:ret=100.0000%_step0=0.0e+00_mem=0.721MiB | N=128:ret=100.0000%_step0=0.0e+00_mem=0.908MiB | N=256:ret=100.0000%_step0=0.0e+00_mem=1.283MiB"
+    },
+    {
+      "id": "NR4_cpu_latency_and_zero_gpu0_vram",
+      "condition": "Across N=64, 128, 256, |gpu0_delta_mib| < 1.0 and top2_polyphase CPU p50 < 10.0 ms",
+      "passed": true,
+      "observed": "gpu0_delta=+0.00MiB | N=64:p50=7.08ms N=128:p50=6.93ms N=256:p50=6.95ms"
+    }
+  ],
+  "predictions_passed": [
+    "NR3_anchor_retention_and_step0_preserved",
+    "NR4_cpu_latency_and_zero_gpu0_vram"
+  ],
+  "predictions_failed": [
+    "NR1_top2_polyphase_improves_routing_accuracy",
+    "NR2_top2_polyphase_improves_e2e_top1"
+  ]
+}
