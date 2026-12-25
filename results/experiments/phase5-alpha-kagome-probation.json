@@ -1,0 +1,299 @@
+{
+  "phase": "phase5_exp4_alpha_kagome_probation",
+  "data_source": "/home/superman66c/Desktop/6upLabs/Building/Qwen4-LoopD/data/teacher_rollouts_t2_df2.bin",
+  "preregistration_sha256": "9ab03495b3cc393665f7ca7de0c922905d5cf01e6e571880708d9922831535b8",
+  "alpha_harsh_kick_sweep": {
+    "0.6": {
+      "k16": {
+        "0.0": {
+          "top1": 1.0,
+          "mean_cosine": 0.8421512269171192,
+          "final_step_residual": 0.0002643437182996422,
+          "mean_lyapunov": -0.20134804257513644,
+          "max_norm_error": 4.76837158203125e-07
+        },
+        "1.0": {
+          "top1": 1.0,
+          "mean_cosine": 0.8249149168099642,
+          "final_step_residual": 0.00026859407080337405,
+          "mean_lyapunov": -0.8649645155984053,
+          "max_norm_error": 4.172325134277344e-07
+        },
+        "2.0": {
+          "top1": 1.0,
+          "mean_cosine": 0.8032692551497137,
+          "final_step_residual": 0.00031488979584537446,
+          "mean_lyapunov": -1.3076055600648744,
+          "max_norm_error": 4.76837158203125e-07
+        }
+      },
+      "k32": {
+        "0.0": {
+          "top1": 1.0,
+          "mean_cosine": 0.6749946917120174,
+          "final_step_residual": 0.00020503229461610317,
+          "mean_lyapunov": -0.14865282667402469,
+          "max_norm_error": 5.960464477539062e-07
+        },
+        "1.0": {
+          "top1": 1.0,
+          "mean_cosine": 0.6490943493133758,
+          "final_step_residual": 5.2131999837001786e-05,
+          "mean_lyapunov": -0.7490598963986431,
+          "max_norm_error": 4.76837158203125e-07
+        },
+        "2.0": {
+          "top1": 1.0,
+          "mean_cosine": 0.6278904470340617,
+          "final_step_residual": 5.612283348455094e-05,
+          "mean_lyapunov": -0.9804301055340323,
+          "max_norm_error": 5.364418029785156e-07
+        }
+      }
+    },
+    "1.0": {
+      "k16": {
+        "0.0": {
+          "top1": 0.9583333333333334,
+          "mean_cosine": 0.6649996215582431,
+          "final_step_residual": 0.0007166205905377865,
+          "mean_lyapunov": -0.11011931935110912,
+          "max_norm_error": 4.172325134277344e-07
+        },
+        "1.0": {
+          "top1": 0.9583333333333334,
+          "mean_cosine": 0.6353142571572336,
+          "final_step_residual": 0.0009469498763792217,
+          "mean_lyapunov": -0.6640007604148573,
+          "max_norm_error": 4.172325134277344e-07
+        },
+        "2.0": {
+          "top1": 0.9583333333333334,
+          "mean_cosine": 0.5923018087233881,
+          "final_step_residual": 0.0011163469171151519,
+          "mean_lyapunov": -1.1035645257864366,
+          "max_norm_error": 4.172325134277344e-07
+        }
+      },
+      "k32": {
+        "0.0": {
+          "top1": 0.9166666666666666,
+          "mean_cosine": 0.5759217377501437,
+          "final_step_residual": 0.0006060144514776766,
+          "mean_lyapunov": -0.08708247408108158,
+          "max_norm_error": 5.364418029785156e-07
+        },
+        "1.0": {
+          "top1": 0.9375,
+          "mean_cosine": 0.5152040817635833,
+          "final_step_residual": 0.00019117283227387816,
+          "mean_lyapunov": -0.6438850983765723,
+          "max_norm_error": 4.76837158203125e-07
+        },
+        "2.0": {
+          "top1": 0.9166666666666666,
+          "mean_cosine": 0.464813805904898,
+          "final_step_residual": 0.00018911813094746321,
+          "mean_lyapunov": -0.8919354763689685,
+          "max_norm_error": 4.76837158203125e-07
+        }
+      }
+    },
+    "1.4": {
+      "k16": {
+        "0.0": {
+          "top1": 0.4375,
+          "mean_cosine": 0.37895636135402483,
+          "final_step_residual": 0.0010815096320584416,
+          "mean_lyapunov": -0.05287826036863748,
+          "max_norm_error": 4.76837158203125e-07
+        },
+        "1.0": {
+          "top1": 0.375,
+          "mean_cosine": 0.3566202006876558,
+          "final_step_residual": 0.0015351371839642525,
+          "mean_lyapunov": -0.576842253593955,
+          "max_norm_error": 4.172325134277344e-07
+        },
+        "2.0": {
+          "top1": 0.3541666666666667,
+          "mean_cosine": 0.32834862892544414,
+          "final_step_residual": 0.001542564365081489,
+          "mean_lyapunov": -1.0826682901483775,
+          "max_norm_error": 4.172325134277344e-07
+        }
+      },
+      "k32": {
+        "0.0": {
+          "top1": 0.5,
+          "mean_cosine": 0.3265371264543666,
+          "final_step_residual": 0.0009709868463687599,
+          "mean_lyapunov": -0.04732017232203325,
+          "max_norm_error": 5.364418029785156e-07
+        },
+        "1.0": {
+          "top1": 0.375,
+          "mean_cosine": 0.27835281841553067,
+          "final_step_residual": 0.00027760074590332806,
+          "mean_lyapunov": -0.6239138144444647,
+          "max_norm_error": 5.364418029785156e-07
+        },
+        "2.0": {
+          "top1": 0.3958333333333333,
+          "mean_cosine": 0.24868022329742423,
+          "final_step_residual": 0.00023713422706350684,
+          "mean_lyapunov": -0.9014070643591722,
+          "max_norm_error": 5.364418029785156e-07
+        }
+      }
+    },
+    "1.8": {
+      "k16": {
+        "0.0": {
+          "top1": 0.041666666666666664,
+          "mean_cosine": 0.18356632606419207,
+          "final_step_residual": 0.0011657672002911568,
+          "mean_lyapunov": -0.04110424740257435,
+          "max_norm_error": 3.5762786865234375e-07
+        },
+        "1.0": {
+          "top1": 0.020833333333333332,
+          "mean_cosine": 0.16834043148287203,
+          "final_step_residual": 0.001641227863729,
+          "mean_lyapunov": -0.5684684624101595,
+          "max_norm_error": 4.172325134277344e-07
+        },
+        "2.0": {
+          "top1": 0.020833333333333332,
+          "mean_cosine": 0.1514350909838279,
+          "final_step_residual": 0.0015197774628177285,
+          "mean_lyapunov": -1.1082940085797586,
+          "max_norm_error": 4.172325134277344e-07
+        }
+      },
+      "k32": {
+        "0.0": {
+          "top1": 0.08333333333333333,
+          "mean_cosine": 0.1395986563070523,
+          "final_step_residual": 0.0010709739290177822,
+          "mean_lyapunov": -0.03698813640025039,
+          "max_norm_error": 4.76837158203125e-07
+        },
+        "1.0": {
+          "top1": 0.041666666666666664,
+          "mean_cosine": 0.10877742798590025,
+          "final_step_residual": 0.00027519723516888916,
+          "mean_lyapunov": -0.6350879412115,
+          "max_norm_error": 4.76837158203125e-07
+        },
+        "2.0": {
+          "top1": 0.041666666666666664,
+          "mean_cosine": 0.09113827905384776,
+          "final_step_residual": 0.00021030614152550697,
+          "mean_lyapunov": -0.9350122039644045,
+          "max_norm_error": 4.76837158203125e-07
+        }
+      }
+    }
+  },
+  "kagome_real_qwen4_sweep": {
+    "0.0": {
+      "top1": 0.9583333333333334,
+      "mean_cosine": 0.6220693569218857,
+      "mean_lyapunov": -0.6566288712020315
+    },
+    "0.02": {
+      "top1": 0.9583333333333334,
+      "mean_cosine": 0.622096327736186,
+      "mean_lyapunov": -0.6565919022141652
+    },
+    "0.1": {
+      "top1": 0.9583333333333334,
+      "mean_cosine": 0.6221361103657401,
+      "mean_lyapunov": -0.6565110202154972
+    },
+    "0.25": {
+      "top1": 0.9583333333333334,
+      "mean_cosine": 0.6219243232895335,
+      "mean_lyapunov": -0.6567168185818671
+    },
+    "0.5": {
+      "top1": 0.9583333333333334,
+      "mean_cosine": 0.6207833695692373,
+      "mean_lyapunov": -0.6584875842316575
+    }
+  },
+  "kagome_frustrated_csp": {
+    "n_sites": 63,
+    "n_corrupted_sites": 23,
+    "ground_state_energy": -63.0,
+    "initial_energy": -27.091476440429688,
+    "results_by_g_kagome": {
+      "0.0": {
+        "energy": -27.091476440429688,
+        "energy_gap_to_ground": 35.90852355957031,
+        "corrupted_site_cos": -0.004633628763258457,
+        "all_site_cos": 0.6332289576530457
+      },
+      "0.02": {
+        "energy": -31.530710220336914,
+        "energy_gap_to_ground": 31.469289779663086,
+        "corrupted_site_cos": 0.03692898154258728,
+        "all_site_cos": 0.6479058265686035
+      },
+      "0.1": {
+        "energy": -44.535152435302734,
+        "energy_gap_to_ground": 18.464847564697266,
+        "corrupted_site_cos": 0.18095126748085022,
+        "all_site_cos": 0.6929700374603271
+      },
+      "0.25": {
+        "energy": -55.28318786621094,
+        "energy_gap_to_ground": 7.7168121337890625,
+        "corrupted_site_cos": 0.34514108300209045,
+        "all_site_cos": 0.7382837533950806
+      },
+      "0.5": {
+        "energy": -59.657203674316406,
+        "energy_gap_to_ground": 3.3427963256835938,
+        "corrupted_site_cos": 0.4803338348865509,
+        "all_site_cos": 0.7788314819335938
+      }
+    }
+  },
+  "kagome_verdict": "KEEP_OPT_IN_ONLY",
+  "preregistered_predictions": [
+    {
+      "id": "A1_damped_beats_alpha0_harsh_kick_k16",
+      "condition": "At kick_amp >= 1.4 and K=16: alpha=1.0 beats alpha=0.0 on top-1 and cosine",
+      "passed": false,
+      "observed": "amp1.4 K16: a1=37.5% cos=0.3566 vs a0=43.8% cos=0.3790 | amp1.8 K16: a1=2.1% vs a0=4.2%"
+    },
+    {
+      "id": "A2_damped_beats_alpha0_harsh_kick_k32",
+      "condition": "At kick_amp >= 1.4 and K=32: alpha=1.0 beats alpha=0.0 on top-1 and has lower final step residual",
+      "passed": false,
+      "observed": "amp1.4 K32: a1=37.5% res=2.7760e-04 vs a0=50.0% res=9.7099e-04"
+    },
+    {
+      "id": "K1_kagome_helps_real_qwen4_retrieval",
+      "condition": "Best g_kagome > 0 improves real Qwen4-35B K=16 top-1 by >= +0.01 over g_kagome = 0.0",
+      "passed": false,
+      "observed": "g=0 top1=95.8% vs best g=0.02 top1=95.8% (delta=+0.00pp)"
+    },
+    {
+      "id": "K2_kagome_helps_frustrated_3color_csp",
+      "condition": "On 3x7 frustrated 120-deg kagome CSP, best g_kagome > 0 lowers triangle energy and improves corrupted-site recovery cosine over g_kagome = 0.0",
+      "passed": true,
+      "observed": "g=0 E=-27.09 cos=-0.0046 vs best g=0.5 E=-59.66 cos=0.4803"
+    }
+  ],
+  "predictions_passed": [
+    "K2_kagome_helps_frustrated_3color_csp"
+  ],
+  "predictions_failed": [
+    "A1_damped_beats_alpha0_harsh_kick_k16",
+    "A2_damped_beats_alpha0_harsh_kick_k32",
+    "K1_kagome_helps_real_qwen4_retrieval"
+  ]
+}

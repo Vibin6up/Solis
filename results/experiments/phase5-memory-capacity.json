@@ -1,0 +1,174 @@
+{
+  "phase": "phase5_exp3_memory_capacity_stress",
+  "data_source": "/home/superman66c/Desktop/6upLabs/Building/Qwen4-LoopD/data/teacher_rollouts_t2_df2.bin",
+  "preregistration_sha256": "49c761568a51570c85342d3c9a6ac526af0c7977128caec639f2e771ff7fa9f1",
+  "pca_explained_var_l23": 0.9787201514622703,
+  "real_episode_cosine_stats": {
+    "mean": -0.00322091972653703,
+    "std": 0.06711693015985686,
+    "p50": -0.011969713397819359,
+    "p90": 0.07708002015473879,
+    "max": 0.9459932834449524
+  },
+  "n_anchors": 28,
+  "loads": [
+    32,
+    64,
+    128,
+    256
+  ],
+  "results_by_n": {
+    "32": {
+      "solis_alphaedit_woodbury": {
+        "top1": 1.0,
+        "mean_cosine": 0.9999999938229107,
+        "max_off_target_cos": 0.4391263354680703,
+        "mean_off_target_cos": -0.002218727485082846,
+        "anchor_retention": 0.9999997157289329
+      },
+      "naive_hebbian": {
+        "top1": 1.0,
+        "mean_cosine": 0.7616038200490896,
+        "max_off_target_cos": 0.6323928759853403,
+        "mean_off_target_cos": -0.003714178261591294,
+        "anchor_retention": 0.41614001989364624
+      },
+      "matched_mlp": {
+        "top1": 1.0,
+        "mean_cosine": 0.8431808810274366,
+        "max_off_target_cos": 0.6166999775211393,
+        "mean_off_target_cos": 0.002005774304273462,
+        "anchor_retention": 0.16507035493850708
+      },
+      "solis_surgical_forget": {
+        "target_cos_after": 0.5274552702903748,
+        "sibling_mean_cos_to_before": 0.993865966796875,
+        "sibling_min_cos_to_before": 0.965971052646637
+      }
+    },
+    "64": {
+      "solis_alphaedit_woodbury": {
+        "top1": 1.0,
+        "mean_cosine": 0.9999999757528993,
+        "max_off_target_cos": 0.480053329446902,
+        "mean_off_target_cos": -0.0033060388755159274,
+        "anchor_retention": 0.9999996515658722
+      },
+      "naive_hebbian": {
+        "top1": 1.0,
+        "mean_cosine": 0.6770489627460439,
+        "max_off_target_cos": 0.5929147130076535,
+        "mean_off_target_cos": -0.00519068932130048,
+        "anchor_retention": 0.10275894403457642
+      },
+      "matched_mlp": {
+        "top1": 1.0,
+        "mean_cosine": 0.7832755458690353,
+        "max_off_target_cos": 0.616206929951473,
+        "mean_off_target_cos": 0.002326964119169311,
+        "anchor_retention": 0.1311916708946228
+      },
+      "solis_surgical_forget": {
+        "target_cos_after": 0.3123912513256073,
+        "sibling_mean_cos_to_before": 0.9948947429656982,
+        "sibling_min_cos_to_before": 0.9659711718559265
+      }
+    },
+    "128": {
+      "solis_alphaedit_woodbury": {
+        "top1": 0.953125,
+        "mean_cosine": 0.848833926862194,
+        "max_off_target_cos": 0.6260617317061251,
+        "mean_off_target_cos": -0.0023276815827771697,
+        "anchor_retention": 0.4791310429573059
+      },
+      "naive_hebbian": {
+        "top1": 0.9765625,
+        "mean_cosine": 0.5799920944155907,
+        "max_off_target_cos": 0.6331972009710699,
+        "mean_off_target_cos": -0.0030365297647339507,
+        "anchor_retention": 0.0
+      },
+      "matched_mlp": {
+        "top1": 0.96875,
+        "mean_cosine": 0.7035630649700467,
+        "max_off_target_cos": 0.7932013832208714,
+        "mean_off_target_cos": -0.0005103380117618763,
+        "anchor_retention": 0.15999901294708252
+      },
+      "solis_surgical_forget": {
+        "target_cos_after": 0.3907269537448883,
+        "sibling_mean_cos_to_before": 0.9949160814285278,
+        "sibling_min_cos_to_before": 0.9676122069358826
+      }
+    },
+    "256": {
+      "solis_alphaedit_woodbury": {
+        "top1": 0.94921875,
+        "mean_cosine": 0.5912629593615923,
+        "max_off_target_cos": 0.8828094408114651,
+        "mean_off_target_cos": -0.0021202285562479588,
+        "anchor_retention": 0.04512643814086914
+      },
+      "naive_hebbian": {
+        "top1": 0.859375,
+        "mean_cosine": 0.48963462405148683,
+        "max_off_target_cos": 0.5791675953985826,
+        "mean_off_target_cos": -0.0015989773996984073,
+        "anchor_retention": 0.0
+      },
+      "matched_mlp": {
+        "top1": 0.9609375,
+        "mean_cosine": 0.6258684751868031,
+        "max_off_target_cos": 0.9128177552408818,
+        "mean_off_target_cos": -0.0014774471448439955,
+        "anchor_retention": 0.1438533067703247
+      },
+      "solis_surgical_forget": {
+        "target_cos_after": 0.20363731682300568,
+        "sibling_mean_cos_to_before": 0.9949928522109985,
+        "sibling_min_cos_to_before": 0.9595227241516113
+      }
+    }
+  },
+  "preregistered_predictions": [
+    {
+      "id": "C1_solis_beats_hebbian_and_mlp_at_n32",
+      "condition": "At N=32: Solis top-1 > naive_hebbian and > matched_mlp, anchor_retention >= 0.999",
+      "passed": false,
+      "observed": "top1 solis=100.0% hebb=100.0% mlp=100.0% ret=100.0000%"
+    },
+    {
+      "id": "C2_solis_beats_hebbian_and_mlp_at_n64",
+      "condition": "At N=64: Solis top-1 > naive_hebbian and > matched_mlp, anchor_retention >= 0.999",
+      "passed": false,
+      "observed": "top1 solis=100.0% hebb=100.0% mlp=100.0% ret=100.0000%"
+    },
+    {
+      "id": "C3_solis_nullspace_exhausts_gracefully_at_n128",
+      "condition": "At N=128 (N+anchors=156 > 128): Solis beats both naive_hebbian and matched_mlp on recall and beats matched_mlp on anchor retention",
+      "passed": false,
+      "observed": "top1 solis=95.3% hebb=97.7% mlp=96.9% | ret solis=47.91% mlp=16.00%"
+    },
+    {
+      "id": "C4_capacity_cliff_observed_at_n256",
+      "condition": "At N=256 (2x overcapacity in C^128): Solis top-1 drops below 0.90 (honest finite-rank limit)",
+      "passed": false,
+      "observed": "N=256 (2x overcapacity in C^128): solis top1=94.9% ret=4.51%"
+    },
+    {
+      "id": "C5_surgical_forget_isolates_target_at_n32_n64",
+      "condition": "At N=32 and N=64: surgical forget drops target cos < 0.10 while sibling mean cos >= 0.90",
+      "passed": false,
+      "observed": "N32 tgt=5.27e-01 sib=0.9939 | N64 tgt=3.12e-01 sib=0.9949"
+    }
+  ],
+  "predictions_passed": [],
+  "predictions_failed": [
+    "C1_solis_beats_hebbian_and_mlp_at_n32",
+    "C2_solis_beats_hebbian_and_mlp_at_n64",
+    "C3_solis_nullspace_exhausts_gracefully_at_n128",
+    "C4_capacity_cliff_observed_at_n256",
+    "C5_surgical_forget_isolates_target_at_n32_n64"
+  ]
+}
