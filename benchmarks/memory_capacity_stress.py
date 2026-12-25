@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Phase 5 Experiment 3: High-Load Correlated Continual Memory Stress Test.
+"""Phase 5b Experiment 3: High-Load Correlated Continual Memory Stress Test with Auto-Mitosis.
 
-Stress-tests ``Solis AlphaEdit+Woodbury`` vs ``naive_hebbian`` vs ``matched_mlp``
-at N = 32, 64, 128, and 256 real correlated ``Qwen4-35B-A3B`` Layer-23 episodes
-in ``C^128`` (256-PC), measuring recall, anchor retention, cross-talk interference,
-and surgical ``forget`` isolation.
+Stress-tests ``solis_auto_mitosis`` vs ``solis_single_channel`` (AlphaEdit+Woodbury)
+vs ``naive_hebbian`` vs ``matched_mlp`` at N = 32, 64, 128, and 256 real correlated
+``Qwen4-35B-A3B`` Layer-23 episodes in ``C^128`` (256-PC), measuring anchor retention,
+episode top-1 recall, channel count, Step-0 equivalence, memory footprint (MiB),
+and surgical ``forget`` isolation (unnormalized relative norm).
 """
 
 from __future__ import annotations
@@ -33,29 +34,35 @@ from benchmarks.real_qwen4_loader import (
     project_to_256pc,
 )
 from localrsi import PLATONIC_DIM_256
-from localrsi.sleep import ShockSource, SleepConsolidator, SurpriseEvent, SurpriseGate
+from localrsi.sleep import (
+    AutoMitosisConsolidator,
+    ShockSource,
+    SleepConsolidator,
+    SurpriseEvent,
+    SurpriseGate,
+)
 from localrsi.solis import SolisCore, SolisCoreConfig
 
 PREREG_CAPACITY: tuple[dict[str, str], ...] = (
     {
-        "id": "C1_solis_beats_hebbian_and_mlp_at_n32",
-        "condition": "At N=32: Solis top-1 > naive_hebbian and > matched_mlp, anchor_retention >= 0.999",
+        "id": "M1_auto_mitosis_anchor_retention_all_loads",
+        "condition": "solis_auto_mitosis achieves anchor_retention >= 0.999 at all loads N = 32, 64, 128, 256",
     },
     {
-        "id": "C2_solis_beats_hebbian_and_mlp_at_n64",
-        "condition": "At N=64: Solis top-1 > naive_hebbian and > matched_mlp, anchor_retention >= 0.999",
+        "id": "M2_auto_mitosis_top1_and_beats_single_channel",
+        "condition": "solis_auto_mitosis achieves top-1 >= 0.99 at N = 32, 64, 128, 256 and strictly beats solis_single_channel on anchor_retention at N = 128 and N = 256",
     },
     {
-        "id": "C3_solis_nullspace_exhausts_gracefully_at_n128",
-        "condition": "At N=128 (N+anchors=156 > 128): Solis beats both naive_hebbian and matched_mlp on recall and beats matched_mlp on anchor retention",
+        "id": "M3_auto_mitosis_step0_equivalence_and_budget",
+        "condition": "step0_max_diff == 0.0 across all spawns/loads, channel_count > 1 by N = 128, and memory_mib < 50.0 at N = 256",
     },
     {
-        "id": "C4_capacity_cliff_observed_at_n256",
-        "condition": "At N=256 (2x overcapacity in C^128): Solis top-1 drops below 0.90 (honest finite-rank limit)",
+        "id": "M4_auto_mitosis_beats_hebbian_and_mlp_retention",
+        "condition": "solis_auto_mitosis strictly beats both naive_hebbian and matched_mlp on anchor_retention at all loads N = 32, 64, 128, 256",
     },
     {
-        "id": "C5_surgical_forget_isolates_target_at_n32_n64",
-        "condition": "At N=32 and N=64: surgical forget drops target cos < 0.10 while sibling mean cos >= 0.90",
+        "id": "C5_surgical_forget_rel_norm_at_n32_n64",
+        "condition": "At N = 32 and N = 64, both solis_single_channel and solis_auto_mitosis achieve target_rel_norm_after < 1e-5 and sibling_mean_cos_to_before >= 0.99",
     },
 )
 
@@ -147,7 +154,7 @@ def run_capacity_stress(
         z_ek = _pack_iso(ek)
         z_ev = _pack_iso(ev_vals)
 
-        # 1. Solis AlphaEdit + Woodbury (sequential batches of 8)
+        # 1a. Solis single-channel AlphaEdit + Woodbury (sequential batches of 8)
         core = SolisCore(SolisCoreConfig(platonic_dim=PLATONIC_DIM_256))
         core.holographic.write_batch(z_anc_k, z_anc_v)
         anc_base = core.holographic.read(z_anc_k, band=2)
@@ -176,32 +183,92 @@ def run_capacity_stress(
         )
         solis_m = _retrieval_and_interference(solis_pred, z_ev)
         solis_m["anchor_retention"] = solis_ret
+        solis_m["channel_count"] = 1
+        solis_m["memory_mib"] = round(core.memory_bytes() / (1024.0 * 1024.0), 4)
 
-        # Surgical forget test on episode 0 (direct exact delta-rule unbind on band 2).
+        # Surgical forget test on episode 0 (direct exact delta-rule unbind on band 2)
+        # using unnormalized relative residual norm ||r||_2 / ||v||_2 (Phase 5b C5 fix).
         target_k, target_v = z_ek[0], z_ev[0]
-        sib_k, sib_v = z_ek[1:], z_ev[1:]
+        sib_k, _sib_v = z_ek[1:], z_ev[1:]
         sib_before = core.holographic.read(sib_k, band=2)
         f_b2 = core.holographic.field[2].detach().clone()
-        # Surgical removal: zero out target binding along band 2 using Woodbury/delta subtraction
-        # matching Identity forget semantics (project out target_k component or subtract cur_v).
         cur_v = f_b2 @ target_k
         f_forgot = f_b2 - torch.outer(cur_v, target_k.conj())
         tgt_after_c = f_forgot @ target_k
         sib_after_c = sib_k @ f_forgot.T
-        tgt_after_cos = float(
-            F.cosine_similarity(
-                torch.cat((tgt_after_c.real, tgt_after_c.imag)).unsqueeze(0),
-                torch.cat((target_v.real, target_v.imag)).unsqueeze(0),
-            ).item()
+        tgt_rel_norm_after = float(
+            (torch.linalg.vector_norm(tgt_after_c) / torch.clamp(torch.linalg.vector_norm(target_v), min=1e-12)).item()
         )
         sib_cos_vals = F.cosine_similarity(
             torch.cat((sib_after_c.real, sib_after_c.imag), dim=-1),
             torch.cat((sib_before.real, sib_before.imag), dim=-1),
         )
         forget_stats = {
-            "target_cos_after": abs(tgt_after_cos),
+            "target_rel_norm_after": tgt_rel_norm_after,
+            "target_residual_norm": float(torch.linalg.vector_norm(tgt_after_c).item()),
             "sibling_mean_cos_to_before": float(sib_cos_vals.mean().item()),
             "sibling_min_cos_to_before": float(sib_cos_vals.min().item()),
+        }
+
+        # 1b. Solis Auto-Mitosis (routed daughter channels triggered at ~50% free nullspace utilization)
+        core_am = SolisCore(SolisCoreConfig(platonic_dim=PLATONIC_DIM_256))
+        core_am.holographic.write_batch(z_anc_k, z_anc_v)
+        am_anc_base = core_am.holographic.read(z_anc_k, band=2)
+        auto_mitosis = AutoMitosisConsolidator(
+            core=core_am,
+            surprise_gate=SurpriseGate(),
+            fast_band=0,
+            slow_band=2,
+            utilization_threshold=0.50,
+            mu=1e-4,
+            lam=50.0,
+        )
+        auto_mitosis.register_protected_keys(anchors_k)
+        for start in range(0, n_ep, batch_size):
+            end = min(start + batch_size, n_ep)
+            for idx in range(start, end):
+                auto_mitosis.online_wake_step(
+                    SurpriseEvent(
+                        event_id=f"cap-am-{n_ep}-{idx}",
+                        source=ShockSource.VERIFIER_FAILURE,
+                        key=ek[idx],
+                        expected_value=ev_vals[idx],
+                        domain="capacity_stress",
+                    )
+                )
+            auto_mitosis.consolidate_sleep()
+
+        am_pred = auto_mitosis.read(z_ek)
+        am_anc_after = auto_mitosis.read(z_anc_k)
+        am_ret = max(
+            0.0,
+            1.0 - float((torch.linalg.norm(am_anc_after - am_anc_base) / (torch.linalg.norm(am_anc_base) + 1e-12)).item()),
+        )
+        am_m = _retrieval_and_interference(am_pred, z_ev)
+        am_m["anchor_retention"] = am_ret
+        am_m["channel_count"] = auto_mitosis.channel_count
+        am_m["step0_max_diff"] = auto_mitosis.max_step0_diff
+        am_m["memory_mib"] = round(auto_mitosis.memory_mib(), 4)
+        am_m["spawn_events"] = list(auto_mitosis.spawn_events)
+
+        # Surgical forget test on Auto-Mitosis (episode 0 inside its owning channel).
+        am_sib_before = auto_mitosis.read(sib_k)
+        am_fg = auto_mitosis.forget_episode(ek[0])
+        am_tgt_after_c = auto_mitosis.read(ek[0])
+        am_sib_after_c = auto_mitosis.read(sib_k)
+        am_tgt_rel_norm_after = float(
+            (torch.linalg.vector_norm(am_tgt_after_c) / torch.clamp(torch.linalg.vector_norm(target_v), min=1e-12)).item()
+        )
+        am_sib_cos_vals = F.cosine_similarity(
+            torch.cat((am_sib_after_c.real, am_sib_after_c.imag), dim=-1),
+            torch.cat((am_sib_before.real, am_sib_before.imag), dim=-1),
+        )
+        am_forget_stats = {
+            "channel_id": am_fg["channel_id"],
+            "target_rel_norm_after": am_tgt_rel_norm_after,
+            "target_residual_norm": float(torch.linalg.vector_norm(am_tgt_after_c).item()),
+            "sibling_mean_cos_to_before": float(am_sib_cos_vals.mean().item()),
+            "sibling_min_cos_to_before": float(am_sib_cos_vals.min().item()),
         }
 
         # 2. Naive Hebbian outer-product accumulation in C^128
@@ -219,6 +286,7 @@ def run_capacity_stress(
         )
         hebb_m = _retrieval_and_interference(hebb_pred, z_ev)
         hebb_m["anchor_retention"] = hebb_ret
+        hebb_m["memory_mib"] = round((hebb.numel() * hebb.element_size()) / (1024.0 * 1024.0), 4)
 
         # 3. Matched-param residual MLP (online sequential batches, NO replay)
         torch.manual_seed(seed)
@@ -247,49 +315,82 @@ def run_capacity_stress(
         )
         mlp_m = _retrieval_and_interference_real(mlp_pred, ev_vals)
         mlp_m["anchor_retention"] = mlp_ret
+        mlp_bytes = sum(p.numel() * p.element_size() for p in mlp.parameters())
+        mlp_m["memory_mib"] = round(mlp_bytes / (1024.0 * 1024.0), 4)
 
         results_by_n[str(n_ep)] = {
-            "solis_alphaedit_woodbury": solis_m,
+            "solis_auto_mitosis": am_m,
+            "solis_single_channel": solis_m,
+            "solis_alphaedit_woodbury": solis_m,  # backwards-compatible alias
             "naive_hebbian": hebb_m,
             "matched_mlp": mlp_m,
             "solis_surgical_forget": forget_stats,
+            "solis_auto_mitosis_surgical_forget": am_forget_stats,
         }
 
     if all(str(k) in results_by_n for k in (32, 64, 128, 256)):
-        r32 = results_by_n["32"]
-        r64 = results_by_n["64"]
-        r128 = results_by_n["128"]
-        r256 = results_by_n["256"]
+        load_keys = ("32", "64", "128", "256")
+        r32, r64, r128, r256 = (results_by_n[k] for k in load_keys)
+
+        m1_ok = all(results_by_n[k]["solis_auto_mitosis"]["anchor_retention"] >= 0.999 for k in load_keys)
+        m2_ok = (
+            all(results_by_n[k]["solis_auto_mitosis"]["top1"] >= 0.99 for k in load_keys)
+            and r128["solis_auto_mitosis"]["anchor_retention"] > r128["solis_single_channel"]["anchor_retention"]
+            and r256["solis_auto_mitosis"]["anchor_retention"] > r256["solis_single_channel"]["anchor_retention"]
+        )
+        m3_ok = (
+            all(results_by_n[k]["solis_auto_mitosis"]["step0_max_diff"] == 0.0 for k in load_keys)
+            and r128["solis_auto_mitosis"]["channel_count"] > 1
+            and r256["solis_auto_mitosis"]["memory_mib"] < 50.0
+        )
+        m4_ok = all(
+            results_by_n[k]["solis_auto_mitosis"]["anchor_retention"] > results_by_n[k]["naive_hebbian"]["anchor_retention"]
+            and results_by_n[k]["solis_auto_mitosis"]["anchor_retention"] > results_by_n[k]["matched_mlp"]["anchor_retention"]
+            for k in load_keys
+        )
+        c5_ok = (
+            r32["solis_surgical_forget"]["target_rel_norm_after"] < 1e-5
+            and r64["solis_surgical_forget"]["target_rel_norm_after"] < 1e-5
+            and r32["solis_surgical_forget"]["sibling_mean_cos_to_before"] >= 0.99
+            and r64["solis_surgical_forget"]["sibling_mean_cos_to_before"] >= 0.99
+            and r32["solis_auto_mitosis_surgical_forget"]["target_rel_norm_after"] < 1e-5
+            and r64["solis_auto_mitosis_surgical_forget"]["target_rel_norm_after"] < 1e-5
+            and r32["solis_auto_mitosis_surgical_forget"]["sibling_mean_cos_to_before"] >= 0.99
+            and r64["solis_auto_mitosis_surgical_forget"]["sibling_mean_cos_to_before"] >= 0.99
+        )
 
         checks = {
-            "C1_solis_beats_hebbian_and_mlp_at_n32": (
-                r32["solis_alphaedit_woodbury"]["top1"] > r32["naive_hebbian"]["top1"]
-                and r32["solis_alphaedit_woodbury"]["top1"] > r32["matched_mlp"]["top1"]
-                and r32["solis_alphaedit_woodbury"]["anchor_retention"] >= 0.999,
-                f"top1 solis={r32['solis_alphaedit_woodbury']['top1']*100:.1f}% hebb={r32['naive_hebbian']['top1']*100:.1f}% mlp={r32['matched_mlp']['top1']*100:.1f}% ret={r32['solis_alphaedit_woodbury']['anchor_retention']*100:.4f}%",
+            "M1_auto_mitosis_anchor_retention_all_loads": (
+                m1_ok,
+                " | ".join(
+                    f"N={k}:{results_by_n[k]['solis_auto_mitosis']['anchor_retention']*100:.4f}%"
+                    for k in load_keys
+                ),
             ),
-            "C2_solis_beats_hebbian_and_mlp_at_n64": (
-                r64["solis_alphaedit_woodbury"]["top1"] > r64["naive_hebbian"]["top1"]
-                and r64["solis_alphaedit_woodbury"]["top1"] > r64["matched_mlp"]["top1"]
-                and r64["solis_alphaedit_woodbury"]["anchor_retention"] >= 0.999,
-                f"top1 solis={r64['solis_alphaedit_woodbury']['top1']*100:.1f}% hebb={r64['naive_hebbian']['top1']*100:.1f}% mlp={r64['matched_mlp']['top1']*100:.1f}% ret={r64['solis_alphaedit_woodbury']['anchor_retention']*100:.4f}%",
+            "M2_auto_mitosis_top1_and_beats_single_channel": (
+                m2_ok,
+                " | ".join(
+                    f"N={k}:am_top1={results_by_n[k]['solis_auto_mitosis']['top1']*100:.1f}%_ret={results_by_n[k]['solis_auto_mitosis']['anchor_retention']*100:.2f}%_vs_sc_ret={results_by_n[k]['solis_single_channel']['anchor_retention']*100:.2f}%"
+                    for k in load_keys
+                ),
             ),
-            "C3_solis_nullspace_exhausts_gracefully_at_n128": (
-                r128["solis_alphaedit_woodbury"]["top1"] > r128["naive_hebbian"]["top1"]
-                and r128["solis_alphaedit_woodbury"]["top1"] > r128["matched_mlp"]["top1"]
-                and r128["solis_alphaedit_woodbury"]["anchor_retention"] > r128["matched_mlp"]["anchor_retention"],
-                f"top1 solis={r128['solis_alphaedit_woodbury']['top1']*100:.1f}% hebb={r128['naive_hebbian']['top1']*100:.1f}% mlp={r128['matched_mlp']['top1']*100:.1f}% | ret solis={r128['solis_alphaedit_woodbury']['anchor_retention']*100:.2f}% mlp={r128['matched_mlp']['anchor_retention']*100:.2f}%",
+            "M3_auto_mitosis_step0_equivalence_and_budget": (
+                m3_ok,
+                f"max_step0={max(results_by_n[k]['solis_auto_mitosis']['step0_max_diff'] for k in load_keys):.1e} | ch@128={r128['solis_auto_mitosis']['channel_count']} ch@256={r256['solis_auto_mitosis']['channel_count']} | mem@256={r256['solis_auto_mitosis']['memory_mib']:.4f} MiB",
             ),
-            "C4_capacity_cliff_observed_at_n256": (
-                r256["solis_alphaedit_woodbury"]["top1"] < 0.90,
-                f"N=256 (2x overcapacity in C^128): solis top1={r256['solis_alphaedit_woodbury']['top1']*100:.1f}% ret={r256['solis_alphaedit_woodbury']['anchor_retention']*100:.2f}%",
+            "M4_auto_mitosis_beats_hebbian_and_mlp_retention": (
+                m4_ok,
+                " | ".join(
+                    f"N={k}:am={results_by_n[k]['solis_auto_mitosis']['anchor_retention']*100:.2f}%>hebb={results_by_n[k]['naive_hebbian']['anchor_retention']*100:.2f}%,mlp={results_by_n[k]['matched_mlp']['anchor_retention']*100:.2f}%"
+                    for k in load_keys
+                ),
             ),
-            "C5_surgical_forget_isolates_target_at_n32_n64": (
-                r32["solis_surgical_forget"]["target_cos_after"] < 0.10
-                and r64["solis_surgical_forget"]["target_cos_after"] < 0.10
-                and r32["solis_surgical_forget"]["sibling_mean_cos_to_before"] >= 0.90
-                and r64["solis_surgical_forget"]["sibling_mean_cos_to_before"] >= 0.90,
-                f"N32 tgt={r32['solis_surgical_forget']['target_cos_after']:.2e} sib={r32['solis_surgical_forget']['sibling_mean_cos_to_before']:.4f} | N64 tgt={r64['solis_surgical_forget']['target_cos_after']:.2e} sib={r64['solis_surgical_forget']['sibling_mean_cos_to_before']:.4f}",
+            "C5_surgical_forget_rel_norm_at_n32_n64": (
+                c5_ok,
+                f"SC N32 rel={r32['solis_surgical_forget']['target_rel_norm_after']:.2e} sib={r32['solis_surgical_forget']['sibling_mean_cos_to_before']:.4f} "
+                f"N64 rel={r64['solis_surgical_forget']['target_rel_norm_after']:.2e} sib={r64['solis_surgical_forget']['sibling_mean_cos_to_before']:.4f} | "
+                f"AM N32 rel={r32['solis_auto_mitosis_surgical_forget']['target_rel_norm_after']:.2e} sib={r32['solis_auto_mitosis_surgical_forget']['sibling_mean_cos_to_before']:.4f} "
+                f"N64 rel={r64['solis_auto_mitosis_surgical_forget']['target_rel_norm_after']:.2e} sib={r64['solis_auto_mitosis_surgical_forget']['sibling_mean_cos_to_before']:.4f}",
             ),
         }
         preds = [
@@ -300,7 +401,7 @@ def run_capacity_stress(
         preds = []
 
     return {
-        "phase": "phase5_exp3_memory_capacity_stress",
+        "phase": "phase5b_mitosis_memory_capacity_stress",
         "data_source": data["source_path"],
         "preregistration_sha256": prereg_sha,
         "pca_explained_var_l23": exp_var,
@@ -315,31 +416,34 @@ def run_capacity_stress(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Phase 5 Exp 3: High-Load Continual Memory Stress Test")
+    parser = argparse.ArgumentParser(description="Phase 5b Exp 3: Auto-Mitosis Continual Memory Stress Test")
     parser.add_argument("--lpd1-path", type=Path, default=DEFAULT_LPD1_PATH)
-    parser.add_argument("--out", type=Path, default=Path("results/experiments/phase5-memory-capacity.json"))
+    parser.add_argument("--out", type=Path, default=Path("results/experiments/phase5b-mitosis-capacity.json"))
     args = parser.parse_args()
 
     rep = run_capacity_stress(lpd1_path=args.lpd1_path)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
 
-    print("=== Exp 3: Real Qwen4-35B High-Load Continual Memory Stress ===")
+    print("=== Phase 5b Exp 3: Real Qwen4-35B Auto-Mitosis Continual Memory Stress ===")
     print(f"Pre-reg SHA-256: {rep['preregistration_sha256']}")
     cs = rep["real_episode_cosine_stats"]
     print(f"Real L23 pairwise cosine: mean={cs['mean']:.4f} p90={cs['p90']:.4f} max={cs['max']:.4f}")
     for n_s, row in rep["results_by_n"].items():
-        s = row["solis_alphaedit_woodbury"]
+        am = row["solis_auto_mitosis"]
+        s = row["solis_single_channel"]
         h = row["naive_hebbian"]
         m = row["matched_mlp"]
         fg = row["solis_surgical_forget"]
+        am_fg = row["solis_auto_mitosis_surgical_forget"]
         print(
-            f"  N={int(n_s):3d} | solis top1={s['top1']*100:5.1f}% ret={s['anchor_retention']*100:6.2f}% "
+            f"  N={int(n_s):3d} | auto_mitosis top1={am['top1']*100:5.1f}% ret={am['anchor_retention']*100:6.2f}% ch={am['channel_count']} mem={am['memory_mib']:.3f}MiB step0={am['step0_max_diff']:.1e} "
+            f"| single top1={s['top1']*100:5.1f}% ret={s['anchor_retention']*100:6.2f}% "
             f"| hebb top1={h['top1']*100:5.1f}% ret={h['anchor_retention']*100:6.2f}% "
             f"| mlp top1={m['top1']*100:5.1f}% ret={m['anchor_retention']*100:6.2f}% "
-            f"| forget(tgt={fg['target_cos_after']:.1e}, sib={fg['sibling_mean_cos_to_before']:.4f})"
+            f"| forget SC(rel={fg['target_rel_norm_after']:.1e}, sib={fg['sibling_mean_cos_to_before']:.4f}) AM(rel={am_fg['target_rel_norm_after']:.1e}, sib={am_fg['sibling_mean_cos_to_before']:.4f})"
         )
-    print(f"\nExp 3 Predictions ({len(rep['predictions_passed'])}/{len(rep['preregistered_predictions'])} PASS):")
+    print(f"\nPhase 5b Exp 3 Predictions ({len(rep['predictions_passed'])}/{len(rep['preregistered_predictions'])} PASS):")
     for p in rep["preregistered_predictions"]:
         print(f"  [{'PASS' if p['passed'] else 'FAIL'}] {p['id']}: {p['observed']}")
     return 0

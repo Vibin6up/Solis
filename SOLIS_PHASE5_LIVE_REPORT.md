@@ -92,3 +92,53 @@ Why all 5 strict pre-registered predictions failed (and what actually happened):
 > **Verdict: `KEEP_OPT_IN_ONLY`.**
 > - **Do NOT enable `g_kagome` as a default hot-path cost for key refinement** (`Δ = +0.00 pp` on both synthetic and real `Qwen4-35B` retrieval).
 > - **Do NOT delete `KagomeCoupling` from `SolisCore`** — on genuinely spatially-coupled frustrated 120° 3-sublattice constraint satisfaction (`K2`), it closed **`90.7%`** of the energy gap to ground state and boosted corrupted-site cosine from **`-0.0046` → `+0.4803`**. Keep it strictly opt-in (`g_kagome = 0.0` default for memory lookup, `g_kagome > 0` for multi-constraint / spatial CSP workloads).
+
+---
+
+## 4. Phase 5b — Mitigations & Re-Verification
+
+Acted on all four Phase 5 findings on `solis-phase5-live-curve` (zero post-hoc retuning; `main` untouched; immutable anchors **0 bytes** altered).
+
+### 4.1 Default `g_kagome = 0.0` + Opt-In CSP Mode
+- `SolisCoreConfig.g_kagome` default changed from `0.02` → **`0.0`** (lazy CPU kagome cache + short-circuiting in PyTorch, `FLAT_EUCLIDEAN_LN`, and CPU fast path).
+- Added `SolisCoreConfig.for_kagome_csp(g_kagome=0.5, j_rgb=(-1.0, -1.0, -1.0))` for explicit opt-in frustrated-constraint workloads.
+- Analytical `K=8` FLOPs per query: `1,280,048` → **`1,089,536`** (**-14.9%**, `-190,512` FLOPs/query) at identical **`0.3808 MiB`** footprint.
+- Opt-in `3×7` 120° kagome CSP test remains green (`g=0.5` vs `g=0.0`: energy & corrupted-site cosine gain `> +0.40`).
+
+### 4.2 Pre-Registered Phase 5b Summary: **7/9 PASS, 2/9 FAIL**
+
+| Experiment | Receipt | SHA-256 | Passed |
+|---|---|---|---|
+| **Auto-Mitosis Capacity Stress + `C5` Fix** | [phase5b-mitosis-capacity.json](results/experiments/phase5b-mitosis-capacity.json) | `b6db5556…bf850` | **5 / 5** |
+| **Annealed Damping `α(k)` Harsh-Kick Stress** | [phase5b-annealed-alpha.json](results/experiments/phase5b-annealed-alpha.json) | `dbe79763…17a7d0` | **2 / 4** |
+
+### 4.3 Auto-Mitosis Memory Capacity Stress & Fixed `C5` Forget (`5/5 PASS`)
+`AutoMitosisConsolidator` triggers routed daughter channel spawns (`complex64 [128, 128]`, `0.125 MiB` each, initialized from frozen anchor operator) when active channel utilization crosses `50%` of the free anchor nullspace (`100` dims with `28` anchors → spawns at **`56` episodes / `0.56` utilization**).
+
+| Load `N` | **Auto-Mitosis** Top-1 / **Anchor Ret** / Ch / MiB | Single-Ch Top-1 / **Anchor Ret** | Hebbian Top-1 / **Anchor Ret** | MLP Top-1 / **Anchor Ret** | Step-0 Max Diff | Forget `SC` / `AM` (`rel_norm`, `sib_cos`) |
+|---:|---:|---:|---:|---:|---:|---:|
+| **32** | **100.0% / 100.00%** / 1 / 0.564 | 100.0% / 100.00% | 100.0% / 41.61% | 100.0% / 16.51% | `0.0` | `2.32e-07` (`0.9939`) / `2.14e-07` (`0.9939`) |
+| **64** | **100.0% / 100.00%** / 2 / 0.721 | 100.0% / 100.00% | 100.0% / 10.28% | 100.0% / 13.12% | `0.0` | `2.66e-07` (`0.9949`) / `2.51e-07` (`0.9956`) |
+| **128** | **100.0% / 100.00%** / 3 / 0.908 | 95.3% / 47.91% | 97.7% / 0.00% | 96.9% / 16.00% | `0.0` | `5.5e-07` (`0.9949`) / `2.5e-07` (`0.9978`) |
+| **256** | **100.0% / 100.00%** / 5 / **1.283** | 94.9% / 4.51% | 85.9% / 0.00% | 96.1% / 14.39% | `0.0` | `1.9e-07` (`0.9950`) / `2.5e-07` (`0.9989`) |
+
+- **Before → After at `N=256`:** Anchor retention **`4.51%` → `100.00%`**, episode top-1 **`94.9%` → `100.0%`**, memory **`1.283 MiB`** (`<< 50 MiB`), Step-0 equivalence **`0.0`** across all 4 spawns (`ch_1..ch_4`).
+- **Fixed `C5` (`||r||_2 / ||v||_2 < 1e-5`):** Before (buggy unit-normalized cosine) reported `0.527 / 0.312` (`FAIL`); after reports **`2.32e-07 / 2.66e-07`** (single-channel) and **`2.14e-07 / 2.51e-07`** (auto-mitosis) with sibling cosine **`0.9939–0.9956`** (`PASS`).
+
+### 4.4 Annealed Damping `α(k)` on Real `Qwen4-35B` Harsh Kicks (`K=32`, `2/4 PASS`)
+Schedule: `alpha_min = 0.0` for `k = 0..19`, smooth cosine ramp to `alpha = 1.0` for `k = 20..31` (`min_a = 0.000 ≥ 0`).
+
+| Kick `amp` | `alpha=0.0` Top-1 / Res / `λ_L` | `alpha=1.0` Top-1 / Res / `λ_L` | **`annealed`** Top-1 / Res / `λ_L` | Max Norm Err |
+|---:|---:|---:|---:|---:|
+| **1.0** | 91.7% / `6.061e-04` / `-0.0871` | 93.8% / `1.911e-04` / `-0.6441` | 91.7% / `1.693e-03` / `+0.1200` | `5.36e-07` |
+| **1.4** | 50.0% / `9.709e-04` / `-0.0473` | 37.5% / `2.776e-04` / `-0.6239` | **54.2%** / `2.937e-03` / `+0.1758` | `4.77e-07` |
+| **1.8** | 8.3% / `1.071e-03` / `-0.0369` | 4.2% / `2.754e-04` / `-0.6350` | **8.3%** / `3.303e-03` / `+0.1901` | `4.77e-07` |
+
+- **`AA1` PASS:** Non-negative `α(k) ≥ 0.0` and unit-sphere norm error `4.77e-07 < 1e-6`.
+- **`AA2` PASS:** `annealed` beat constant `α=1.0` on escape top-1 at both `amp=1.4` (`54.2%` vs `37.5%`, also beating `α=0.0`'s `50.0%`!) and `amp=1.8` (`8.3%` vs `4.2%`).
+- **`AA3` & `AA4` FAIL (honest):** Turning damping on only for the last `12` steps (`k=20..31`) starts active damped descent while spinors are still mid-orbit away from equilibrium, so the instantaneous final step velocity `||s_{k+1} - s_k||` (`2.937e-03` / `3.303e-03`) is higher than flat precession (`9.709e-04` / `1.071e-03`). A longer settle tail (e.g., extra lock-in steps beyond `K=32`) is a clean follow-up hypothesis.
+
+### 4.5 Verification
+- `lake build` (`lean/SolisInvariants`): **clean** (0 errors, 0 warnings, 0 `sorry`).
+- `.venv/bin/python -m benchmarks.regression_battery`: **7/7 PASS** in `0.1211s` (`unit_sphere_k64_max_err = 2.98e-07`, `footprint_mib = 0.3808`, `anchor_retention = 1.0000`, `dark_memory solis_k8 = 93.75%` vs `static 37.5%` / `gamma0 28.12%`).
+- `.venv/bin/pytest -v tests/`: **100/100 PASS** in `23.90s` (CPU + RTX 3090 CUDA).

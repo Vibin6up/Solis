@@ -144,6 +144,65 @@ def _aggregate_polyphase_outputs(
     return agg, bloch_agg, phase_var, float(phase_var.mean().item())
 
 
+VALID_ALPHA_SCHEDULES: tuple[str, ...] = ("constant", "annealed", "linear_ramp", "cosine_ramp")
+
+
+def compute_alpha_schedule(
+    num_steps: int,
+    alpha: float,
+    alpha_min: float = 0.0,
+    schedule: str = "constant",
+) -> tuple[float, ...]:
+    """Return per-step non-negative Gilbert damping ``alpha(k) >= 0`` for ``k = 0..num_steps-1``."""
+    if num_steps < 0:
+        raise ValueError(f"num_steps must be >= 0, got {num_steps}.")
+    if alpha < 0.0:
+        raise ValueError(f"alpha must be >= 0, got {alpha}.")
+    if alpha_min < 0.0:
+        raise ValueError(f"alpha_min must be >= 0, got {alpha_min}.")
+    if schedule not in VALID_ALPHA_SCHEDULES:
+        raise ValueError(
+            f"Unsupported alpha_schedule {schedule!r}; expected one of {VALID_ALPHA_SCHEDULES}."
+        )
+    if num_steps == 0:
+        return ()
+
+    a_max = float(alpha)
+    a_min = float(alpha_min)
+    if schedule == "constant":
+        return (max(0.0, a_max),) * num_steps
+
+    vals: list[float] = []
+    if schedule == "annealed":
+        # Two-phase explore-then-lock: keep alpha_min during the first 65% of steps
+        # so precession can escape harsh kicks, then smoothly cosine-ramp to alpha.
+        k_explore = int(0.65 * num_steps)
+        ramp_len = max(1, num_steps - k_explore)
+        for k in range(num_steps):
+            if k < k_explore:
+                a_k = a_min
+            else:
+                u = (k - k_explore + 1) / float(ramp_len)
+                w = 0.5 * (1.0 - math.cos(math.pi * u))
+                a_k = a_min + (a_max - a_min) * w
+            vals.append(max(0.0, float(a_k)))
+        return tuple(vals)
+
+    if schedule == "linear_ramp":
+        for k in range(num_steps):
+            a_k = a_min + (a_max - a_min) * ((k + 1) / float(num_steps))
+            vals.append(max(0.0, float(a_k)))
+        return tuple(vals)
+
+    # cosine_ramp
+    for k in range(num_steps):
+        u = (k + 1) / float(num_steps)
+        w = 0.5 * (1.0 - math.cos(math.pi * u))
+        a_k = a_min + (a_max - a_min) * w
+        vals.append(max(0.0, float(a_k)))
+    return tuple(vals)
+
+
 class AblationMode(str, Enum):
     """Matched-budget single-mechanism ablation toggles for ``SolisCore``."""
 
@@ -168,10 +227,12 @@ class SolisCoreConfig:
     omega: float = 0.0
     gamma: float = 0.5
     alpha: float = 1.0
+    alpha_schedule: str = "constant"
+    alpha_min: float = 0.0
     dt: float = 0.08
     g_holo: float = 1.2
     g_phase: float = 2.5
-    g_kagome: float = 0.02
+    g_kagome: float = 0.0
     g_anchor: float = 0.02
     norm_blend: float = 0.0
     default_steps: int = 8
@@ -182,9 +243,30 @@ class SolisCoreConfig:
     n_phases: int = 1
     phase_perturb_scale: float = 0.35
 
+    @classmethod
+    def for_kagome_csp(
+        cls,
+        g_kagome: float = 0.5,
+        j_rgb: tuple[float, float, float] = (-1.0, -1.0, -1.0),
+        **kwargs: Any,
+    ) -> SolisCoreConfig:
+        """Opt-in frustrated 3-J kagome CSP configuration (``g_kagome > 0``)."""
+        if g_kagome <= 0.0:
+            raise ValueError(f"CSP mode requires g_kagome > 0, got {g_kagome}.")
+        return cls(g_kagome=g_kagome, j_rgb=j_rgb, **kwargs)
+
     def __post_init__(self) -> None:
         if not isinstance(self.ablation_mode, AblationMode):
             self.ablation_mode = AblationMode(self.ablation_mode)
+        if self.alpha < 0.0:
+            raise ValueError(f"alpha must be >= 0, got {self.alpha}.")
+        if self.alpha_min < 0.0:
+            raise ValueError(f"alpha_min must be >= 0, got {self.alpha_min}.")
+        if self.alpha_schedule not in VALID_ALPHA_SCHEDULES:
+            raise ValueError(
+                f"Unsupported alpha_schedule {self.alpha_schedule!r}; "
+                f"expected one of {VALID_ALPHA_SCHEDULES}."
+            )
         if self.n_phases < 1:
             raise ValueError(f"n_phases must be >= 1, got {self.n_phases}.")
         if self.phase_perturb_scale < 0.0:
@@ -274,7 +356,9 @@ class SolisCore(nn.Module):
         self._cpu_f_im = None
         self._cpu_w_kag = None
 
-    def _ensure_cpu_cache(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def _ensure_cpu_cache(
+        self, need_kagome: bool = False
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
         if self.holographic is None or self.kagome is None:
             raise RuntimeError(
                 f"CPU holographic cache unavailable for ablation_mode={self.config.ablation_mode.value}."
@@ -284,14 +368,15 @@ class SolisCore(nn.Module):
             self._cpu_cache_versions != cur_versions
             or self._cpu_f_re is None
             or self._cpu_f_im is None
-            or self._cpu_w_kag is None
         ):
             f_eff = self._effective_field_matrix(torch.device("cpu")).detach().contiguous()
-            w_kag = self.kagome.dense_coupling_matrix().detach().to(device="cpu", dtype=torch.float32).contiguous()
             self._cpu_f_re = np.ascontiguousarray(f_eff.real.numpy(), dtype=np.float32)
             self._cpu_f_im = np.ascontiguousarray(f_eff.imag.numpy(), dtype=np.float32)
-            self._cpu_w_kag = np.ascontiguousarray(w_kag.numpy(), dtype=np.float32)
+            self._cpu_w_kag = None
             self._cpu_cache_versions = cur_versions
+        if need_kagome and self._cpu_w_kag is None:
+            w_kag = self.kagome.dense_coupling_matrix().detach().to(device="cpu", dtype=torch.float32).contiguous()
+            self._cpu_w_kag = np.ascontiguousarray(w_kag.numpy(), dtype=np.float32)
         return self._cpu_f_re, self._cpu_f_im, self._cpu_w_kag
 
     def _effective_field_matrix(self, device: torch.device) -> Tensor:
@@ -402,9 +487,11 @@ class SolisCore(nn.Module):
         g_kagome: float,
         g_anchor: float,
         eps: float,
+        alpha_vals: tuple[float, ...] | None = None,
     ) -> tuple[np.ndarray, np.ndarray]:
         """Real-valued ``float32`` single-key CPU fast path avoiding OpenBLAS ``cgemv`` contention."""
-        f_re, f_im, w_kag = self._ensure_cpu_cache()
+        use_kag = g_kagome != 0.0
+        f_re, f_im, w_kag = self._ensure_cpu_cache(need_kagome=use_kag)
         n_spinors = self.num_spinors
         n_kag = self.num_kagome_sites
 
@@ -433,7 +520,7 @@ class SolisCore(nn.Module):
         g_kag_f = np.float32(g_kagome)
         g_anc_f = np.float32(g_anchor)
         gamma_f = np.float32(gamma)
-        alpha_f = np.float32(alpha)
+        alpha_const_f = np.float32(alpha)
         omega_f = np.float32(omega_z)
         two_f = np.float32(2.0)
         one_f = np.float32(1.0)
@@ -442,7 +529,8 @@ class SolisCore(nn.Module):
         zr = np.empty(self.complex_dim, dtype=np.float32)
         zi = np.empty(self.complex_dim, dtype=np.float32)
 
-        for _ in range(steps):
+        for step_idx in range(steps):
+            alpha_f = np.float32(alpha_vals[step_idx]) if alpha_vals is not None else alpha_const_f
             zr[0::2] = ur
             zr[1::2] = dr
             zi[0::2] = ui
@@ -470,7 +558,7 @@ class SolisCore(nn.Module):
             hy = g_holo_f * (two_f * (mur * mdi - mui * mdr)) + g_anc_f * sy0
             hz = g_holo_f * ((mur * mur + mui * mui) - (mdr * mdr + mdi * mdi)) + g_anc_f * sz0
 
-            if g_kagome != 0.0:
+            if use_kag and w_kag is not None:
                 hx[:n_kag] += g_kag_f * (w_kag @ sx[:n_kag])
                 hy[:n_kag] += g_kag_f * (w_kag @ sy[:n_kag])
                 hz[:n_kag] += g_kag_f * (w_kag @ sz[:n_kag])
@@ -529,6 +617,8 @@ class SolisCore(nn.Module):
         use_fast_path: bool = True,
         ablation_override: AblationMode | str | None = None,
         n_phases_override: int | None = None,
+        alpha_schedule_override: str | None = None,
+        alpha_min_override: float | None = None,
     ) -> RefinementResult:
         """Loop ``K`` exact ``fp32`` Cayley + residual SU(2) spinor LLG steps (or ablation)."""
         if key.dtype != torch.float32:
@@ -567,6 +657,22 @@ class SolisCore(nn.Module):
             alpha = 0.0
         else:
             alpha = float(cfg.alpha)
+
+        if mode == AblationMode.NO_DAMPING:
+            eff_alpha_min = 0.0
+            eff_alpha_schedule = "constant"
+        else:
+            eff_alpha_min = (
+                float(cfg.alpha_min) if alpha_min_override is None else float(alpha_min_override)
+            )
+            eff_alpha_schedule = (
+                cfg.alpha_schedule
+                if alpha_schedule_override is None
+                else str(alpha_schedule_override)
+            )
+        alpha_vals = compute_alpha_schedule(
+            steps, alpha=alpha, alpha_min=eff_alpha_min, schedule=eff_alpha_schedule
+        )
 
         dt = float(cfg.dt)
         omega_z = float(cfg.omega)
@@ -771,6 +877,7 @@ class SolisCore(nn.Module):
                 g_kagome=g_kagome,
                 g_anchor=g_anchor,
                 eps=eps,
+                alpha_vals=alpha_vals,
             )
             latency_ms = (time.perf_counter_ns() - t0_ns) / 1_000_000.0
             refined = torch.from_numpy(out_np)
@@ -818,7 +925,7 @@ class SolisCore(nn.Module):
 
             tracker = LyapunovTracker(dt=dt, tol=1e-6) if track_lyapunov else None
 
-            for _ in range(steps):
+            for step_idx in range(steps):
                 z = psi.reshape(run_batch, self.complex_dim)
                 z_norm = torch.linalg.vector_norm(z, ord=2, dim=-1, keepdim=True)
                 k_hat = z / torch.clamp(z_norm, min=eps)
@@ -845,7 +952,7 @@ class SolisCore(nn.Module):
                 else:
                     h_eff = h_bloch
 
-                omega_vec = llg_angular_velocity(s, h_eff, gamma=gamma, alpha=alpha)
+                omega_vec = llg_angular_velocity(s, h_eff, gamma=gamma, alpha=alpha_vals[step_idx])
                 s_next = cayley_step(s, omega_vec, dt)
                 psi_next = su2_cayley_step(psi, omega_vec, dt)
 
@@ -915,7 +1022,17 @@ class SolisCore(nn.Module):
             cfg = self.config
             steps = int(cfg.default_steps if num_steps is None else num_steps)
             gamma = 0.0 if cfg.ablation_mode == AblationMode.NO_PRECESSION else float(cfg.gamma)
-            alpha = 0.0 if cfg.ablation_mode == AblationMode.NO_DAMPING else float(cfg.alpha)
+            if cfg.ablation_mode == AblationMode.NO_DAMPING:
+                alpha = 0.0
+                alpha_vals = compute_alpha_schedule(steps, alpha=0.0, alpha_min=0.0, schedule="constant")
+            else:
+                alpha = float(cfg.alpha)
+                alpha_vals = compute_alpha_schedule(
+                    steps,
+                    alpha=alpha,
+                    alpha_min=float(cfg.alpha_min),
+                    schedule=cfg.alpha_schedule,
+                )
             t0_ns = time.perf_counter_ns()
             out_np, bloch_np = self._refine_single_cpu_fast(
                 x_np=frame.coords,
@@ -929,6 +1046,7 @@ class SolisCore(nn.Module):
                 g_kagome=float(cfg.g_kagome),
                 g_anchor=float(cfg.g_anchor),
                 eps=cfg.eps,
+                alpha_vals=alpha_vals,
             )
             latency_ms = (time.perf_counter_ns() - t0_ns) / 1_000_000.0
             res = RefinementResult(
@@ -981,17 +1099,20 @@ class SolisCore(nn.Module):
         c = self.complex_dim
         n_s = self.num_spinors
         n_k = self.num_kagome_sites
+        kag_enabled = self.config.g_kagome != 0.0
         if mode == AblationMode.NO_HOLOGRAPHIC_STATIC:
             flops = 0
         elif mode == AblationMode.NO_HOLOGRAPHIC_MLP:
             # 2 linear layers (2 * 2 * d * h) + GELU + LayerNorm per step
             flops = eff_phases * num_steps * (4 * d * self.mlp_hidden_dim + 8 * d)
         elif mode == AblationMode.FLAT_EUCLIDEAN_LN:
-            # Complex matvec (8 * c^2) + kagome (4 * 2 * n_k^2) + LayerNorm per step
-            flops = eff_phases * num_steps * (8 * c * c + 8 * n_k * n_k + 8 * d)
+            # Complex matvec (8 * c^2) + optional kagome (4 * 2 * n_k^2) + LayerNorm per step
+            kag_flops = 8 * n_k * n_k if kag_enabled else 0
+            flops = eff_phases * num_steps * (8 * c * c + kag_flops + 8 * d)
         else:
-            # Complex matvec (8 * c^2) + kagome (3 * 2 * n_k^2) + SU(2)/SO(3) Cayley (~80/spinor)
-            flops = eff_phases * num_steps * (8 * c * c + 6 * n_k * n_k + 80 * n_s)
+            # Complex matvec (8 * c^2) + optional kagome (3 * 2 * n_k^2) + SU(2)/SO(3) Cayley (~80/spinor)
+            kag_flops = 6 * n_k * n_k if kag_enabled else 0
+            flops = eff_phases * num_steps * (8 * c * c + kag_flops + 80 * n_s)
         return {
             "ablation_mode": mode.value,
             "n_phases": eff_phases,
@@ -1008,6 +1129,8 @@ __all__ = [
     "RefinementResult",
     "SolisCore",
     "SolisCoreConfig",
+    "VALID_ALPHA_SCHEDULES",
+    "compute_alpha_schedule",
     "spinors_to_platonic",
     "su2_cayley_step",
 ]
