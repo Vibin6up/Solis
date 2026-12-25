@@ -7,7 +7,7 @@
   - `Qwen3-1.7B` real cross-model OOD states (`brain_qwen3_states.pt`).
   - Upstream **Fold-KV** explicitly excluded.
 - **Hardware safety:** All Phase 7 benchmarks ran on CPU with **`+0.00 MiB` GPU 0 VRAM delta**. Live Seppia/Strata/Hermes services and 275 W GPU power cap untouched.
-- **Immutable anchors (0 bytes altered):** `MISSION.md`, `RESEARCH-MASTER-20261224.md`, `solis_core_localrsi_handoff.md`, `results/baseline/`, `lean/SolisInvariants/SPEC_LOCK.json`, `UnitSphere.lean`, `JeffreysContraction.lean`, `StructuralWords.lean`, and `NullspaceMitosis.lean`.
+- **Immutable anchors (0 bytes altered):** `MISSION.md`, `solis_core_localrsi_handoff.md`, `results/baseline/`, `lean/SolisInvariants/SPEC_LOCK.json`, `UnitSphere.lean`, `JeffreysContraction.lean`, `StructuralWords.lean`, and `NullspaceMitosis.lean`. *(Phase 7 references were appended to `RESEARCH-MASTER-20261224.md` per user instruction without altering prior lines.)*
 
 ---
 
@@ -15,7 +15,7 @@
 
 | Deliverable | Receipt | SHA-256 | Pre-Reg Score | Verdict |
 |---|---|---|---|---|
-| **D1 — Research Reference Ledger** | [docs/RESEARCH_REFERENCES.md](docs/RESEARCH_REFERENCES.md) | — | 19/19 verbatim URLs | **COMPLETE** |
+| **D1 — Research Reference Additions** | [RESEARCH-MASTER-20261224.md](RESEARCH-MASTER-20261224.md) | — | 19/19 verbatim URLs | **COMPLETE** |
 | **D2 — Coherence Capital + `solis ingest`** | [phase7-coherence-ingest.json](results/experiments/phase7-coherence-ingest.json) | `4d03b823…d17745` | **4 / 4** | **`KEEP_OPT_IN_ONLY`** |
 | **D3 — Double-Projected Bounded-Norm Op** | [phase7-bounded-operator.json](results/experiments/phase7-bounded-operator.json) | `9df05f2c…0d7eb6` | **4 / 4** | **`KEEP_OPT_IN_ONLY`** |
 | **D4a — Von Mises Bessel `K_{ab}` Coupling** | [phase7-bessel-context.json](results/experiments/phase7-bessel-context.json) | `ddcee9f9…83ec5` | **1 / 2** (`BC1` FAIL) | **`CUT`** |

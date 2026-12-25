@@ -195,6 +195,6 @@ def test_phase7_receipts_and_research_references() -> None:
             assert data["verdict_bessel"] in valid_verdicts
             assert data["verdict_context_spinor"] in valid_verdicts
 
-    refs_text = Path("docs/RESEARCH_REFERENCES.md").read_text(encoding="utf-8")
+    refs_text = Path("RESEARCH-MASTER-20261224.md").read_text(encoding="utf-8")
     for url in REQUIRED_REFERENCE_URLS:
         assert url in refs_text, f"Missing required reference URL: {url}"
