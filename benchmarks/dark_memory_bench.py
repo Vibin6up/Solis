@@ -35,6 +35,7 @@ from localrsi.bus import (
     retrieval_metrics,
 )
 from localrsi.solis import (
+    AblationMode,
     SolisCore,
     SolisCoreConfig,
     platonic_to_spinors,
@@ -164,6 +165,40 @@ def _eval_arm(
         pred = res.refined_key
         max_norm_err = res.trace.overall_max_norm_error if res.trace else 0.0
         mean_lam = res.trace.mean_lyapunov if res.trace else 0.0
+    elif arm == "ablation_flat_euclidean_ln_k8":
+        res = core.refine_key(
+            queries, num_steps=8, track_lyapunov=False, ablation_override=AblationMode.FLAT_EUCLIDEAN_LN
+        )
+        pred = res.refined_key
+        max_norm_err = 0.0
+        mean_lam = 0.0
+    elif arm == "ablation_flat_euclidean_ln_k16":
+        res = core.refine_key(
+            queries, num_steps=16, track_lyapunov=False, ablation_override=AblationMode.FLAT_EUCLIDEAN_LN
+        )
+        pred = res.refined_key
+        max_norm_err = 0.0
+        mean_lam = 0.0
+    elif arm == "ablation_alpha0_k8":
+        res = core.refine_key(queries, num_steps=8, track_lyapunov=True, alpha_override=0.0)
+        pred = res.refined_key
+        max_norm_err = res.trace.overall_max_norm_error if res.trace else 0.0
+        mean_lam = res.trace.mean_lyapunov if res.trace else 0.0
+    elif arm == "ablation_alpha0_k16":
+        res = core.refine_key(queries, num_steps=16, track_lyapunov=True, alpha_override=0.0)
+        pred = res.refined_key
+        max_norm_err = res.trace.overall_max_norm_error if res.trace else 0.0
+        mean_lam = res.trace.mean_lyapunov if res.trace else 0.0
+    elif arm == "ablation_matched_mlp_k8":
+        res = core.refine_key(queries, num_steps=8, track_lyapunov=False)
+        pred = res.refined_key
+        max_norm_err = 0.0
+        mean_lam = 0.0
+    elif arm == "ablation_matched_mlp_k16":
+        res = core.refine_key(queries, num_steps=16, track_lyapunov=False)
+        pred = res.refined_key
+        max_norm_err = 0.0
+        mean_lam = 0.0
     else:
         raise ValueError(f"Unknown arm: {arm}")
 
@@ -245,6 +280,8 @@ def run_synthetic_benchmark(args: argparse.Namespace) -> dict[str, object]:
     cfg = SolisCoreConfig(platonic_dim=PLATONIC_DIM_256)
 
     per_seed: dict[str, dict[str, dict[str, dict[str, float]]]] = {}
+    extra_ablation_per_seed: dict[str, dict[str, dict[str, float]]] = {}
+    budgets: dict[str, dict[str, object]] = {}
     latency_report: dict[str, float] = {}
     core_mib = 0.0
 
@@ -277,6 +314,51 @@ def run_synthetic_benchmark(args: argparse.Namespace) -> dict[str, object]:
             reversed_res[arm] = _eval_arm(arm, core, dark_queries, targets, static_top1_mask)
 
         per_seed[str(seed)] = {"forward": forward_res, "reversed": reversed_res}
+
+        if getattr(args, "include_ablations", False):
+            mlp_cfg = SolisCoreConfig(
+                platonic_dim=PLATONIC_DIM_256,
+                ablation_mode=AblationMode.NO_HOLOGRAPHIC_MLP,
+            )
+            mlp_core = SolisCore(mlp_cfg).to(device)
+            mlp_core.imprint_memories(recipient_mem, passes=8)
+            if not budgets:
+                budgets = {
+                    "full_solis": core.budget_summary(num_steps=8),
+                    "flat_euclidean_ln": SolisCore(
+                        SolisCoreConfig(
+                            platonic_dim=PLATONIC_DIM_256,
+                            ablation_mode=AblationMode.FLAT_EUCLIDEAN_LN,
+                        )
+                    ).budget_summary(num_steps=8),
+                    "matched_mlp": mlp_core.budget_summary(num_steps=8),
+                    "static_procrustes": SolisCore(
+                        SolisCoreConfig(
+                            platonic_dim=PLATONIC_DIM_256,
+                            ablation_mode=AblationMode.NO_HOLOGRAPHIC_STATIC,
+                        )
+                    ).budget_summary(num_steps=0),
+                }
+            extra_ablation_per_seed[str(seed)] = {
+                "ablation_flat_euclidean_ln_k8": _eval_arm(
+                    "ablation_flat_euclidean_ln_k8", core, dark_queries, targets, static_top1_mask
+                ),
+                "ablation_flat_euclidean_ln_k16": _eval_arm(
+                    "ablation_flat_euclidean_ln_k16", core, dark_queries, targets, static_top1_mask
+                ),
+                "ablation_alpha0_k8": _eval_arm(
+                    "ablation_alpha0_k8", core, dark_queries, targets, static_top1_mask
+                ),
+                "ablation_alpha0_k16": _eval_arm(
+                    "ablation_alpha0_k16", core, dark_queries, targets, static_top1_mask
+                ),
+                "ablation_matched_mlp_k8": _eval_arm(
+                    "ablation_matched_mlp_k8", mlp_core, dark_queries, targets, static_top1_mask
+                ),
+                "ablation_matched_mlp_k16": _eval_arm(
+                    "ablation_matched_mlp_k16", mlp_core, dark_queries, targets, static_top1_mask
+                ),
+            }
 
         if not latency_report:
             latency_report = _benchmark_shm_latency(
@@ -359,7 +441,7 @@ def run_synthetic_benchmark(args: argparse.Namespace) -> dict[str, object]:
     }
     all_passed = all(gates.values())
 
-    return {
+    out: dict[str, object] = {
         "mode": "synthetic",
         "device": device,
         "seeds": list(args.seeds),
@@ -377,6 +459,21 @@ def run_synthetic_benchmark(args: argparse.Namespace) -> dict[str, object]:
         "gates": gates,
         "all_gates_passed": all_passed,
     }
+    if extra_ablation_per_seed:
+        extra_agg: dict[str, dict[str, float]] = {}
+        extra_arms = tuple(next(iter(extra_ablation_per_seed.values())).keys())
+        for arm in extra_arms:
+            extra_agg[arm] = {
+                "top1_mean": float(np.mean([extra_ablation_per_seed[s][arm]["top1"] for s in extra_ablation_per_seed])),
+                "mean_cosine": float(np.mean([extra_ablation_per_seed[s][arm]["mean_cosine"] for s in extra_ablation_per_seed])),
+                "dark_rescue_rate": float(np.mean([extra_ablation_per_seed[s][arm]["dark_rescue_rate"] for s in extra_ablation_per_seed])),
+                "max_norm_error": float(np.max([extra_ablation_per_seed[s][arm]["max_norm_error"] for s in extra_ablation_per_seed])),
+                "mean_lyapunov": float(np.mean([extra_ablation_per_seed[s][arm]["mean_lyapunov"] for s in extra_ablation_per_seed])),
+            }
+        out["ablation_budgets"] = budgets
+        out["ablation_aggregate"] = extra_agg
+        out["ablation_per_seed"] = extra_ablation_per_seed
+    return out
 
 
 def run_live_shm_probe(args: argparse.Namespace) -> dict[str, object]:
@@ -413,6 +510,7 @@ def main() -> int:
     parser.add_argument("--noise-sigma", type=float, default=0.85)
     parser.add_argument("--latency-iters", type=int, default=500)
     parser.add_argument("--shm-name", type=str, default="strata_platonic_tap")
+    parser.add_argument("--include-ablations", action="store_true")
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
 

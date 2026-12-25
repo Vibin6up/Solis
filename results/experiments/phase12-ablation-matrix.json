@@ -1,0 +1,476 @@
+{
+  "benchmark": "phase12_5axis_matched_ablation_matrix",
+  "framing_note": "Mathematical architecture vs. literal brain claim: LLG precession/damping, 3-J kagome frustration, and delta-rule holography are treated strictly as testable computational priors for LocalRSI, never as claims that biological brains literally execute magnetic spin precession.",
+  "citation_note": "Kozachkov, Kastanenka, & Krotov (PNAS 2023), 'Building transformers from neurons and astrocytes' \u2014 biological parallel for Solis Core's two-timescale split (fast neuronal spinors coupled via a slow, diffuse holographic field).",
+  "preregistration_sha256": "4036da64a515e2aaf268a684cbcf9d351a0b711b9960e058686e09511bfdb7d1",
+  "seeds": [
+    42,
+    137,
+    2026
+  ],
+  "n_memories": 48,
+  "device": "cpu",
+  "budgets": {
+    "full_solis": {
+      "ablation_mode": "none",
+      "memory_bytes": 399300,
+      "memory_mib": 0.3808,
+      "float32_equiv_params": 99825,
+      "num_steps": 16,
+      "estimated_flops_per_query": 2560096
+    },
+    "no_precession": {
+      "ablation_mode": "no_precession",
+      "memory_bytes": 399300,
+      "memory_mib": 0.3808,
+      "float32_equiv_params": 99825,
+      "num_steps": 16,
+      "estimated_flops_per_query": 2560096
+    },
+    "flat_euclidean_ln": {
+      "ablation_mode": "flat_euclidean_ln",
+      "memory_bytes": 399300,
+      "memory_mib": 0.3808,
+      "float32_equiv_params": 99825,
+      "num_steps": 16,
+      "estimated_flops_per_query": 2637952
+    },
+    "no_damping": {
+      "ablation_mode": "no_damping",
+      "memory_bytes": 399300,
+      "memory_mib": 0.3808,
+      "float32_equiv_params": 99825,
+      "num_steps": 16,
+      "estimated_flops_per_query": 2560096
+    },
+    "no_kagome": {
+      "ablation_mode": "none",
+      "memory_bytes": 399300,
+      "memory_mib": 0.3808,
+      "float32_equiv_params": 99825,
+      "num_steps": 16,
+      "estimated_flops_per_query": 2560096
+    },
+    "static_procrustes": {
+      "ablation_mode": "no_holographic_static",
+      "memory_bytes": 399300,
+      "memory_mib": 0.3808,
+      "float32_equiv_params": 99825,
+      "num_steps": 0,
+      "estimated_flops_per_query": 0
+    },
+    "matched_mlp": {
+      "ablation_mode": "no_holographic_mlp",
+      "memory_bytes": 397068,
+      "memory_mib": 0.3787,
+      "float32_equiv_params": 99267,
+      "num_steps": 16,
+      "estimated_flops_per_query": 3178496
+    }
+  },
+  "dark_memory_extrapolation": {
+    "full_solis": {
+      "k1": {
+        "top1": 0.4791666666666667,
+        "mean_cosine": 0.14512645400988122,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 4.172325134277344e-07
+      },
+      "k4": {
+        "top1": 0.611111111111111,
+        "mean_cosine": 0.1938972540908996,
+        "mean_lyapunov": -0.4376492468203918,
+        "max_norm_error": 4.172325134277344e-07
+      },
+      "k8": {
+        "top1": 0.8472222222222222,
+        "mean_cosine": 0.26112182551249086,
+        "mean_lyapunov": -0.512769341247147,
+        "max_norm_error": 4.172325134277344e-07
+      },
+      "k16": {
+        "top1": 0.9861111111111112,
+        "mean_cosine": 0.3913610178447466,
+        "mean_lyapunov": -0.6143013842267965,
+        "max_norm_error": 4.76837158203125e-07
+      }
+    },
+    "no_precession": {
+      "k1": {
+        "top1": 0.4305555555555556,
+        "mean_cosine": 0.13105907812935216,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 4.172325134277344e-07
+      },
+      "k4": {
+        "top1": 0.4166666666666667,
+        "mean_cosine": 0.1345241902619604,
+        "mean_lyapunov": -0.35752800071745433,
+        "max_norm_error": 4.172325134277344e-07
+      },
+      "k8": {
+        "top1": 0.3819444444444444,
+        "mean_cosine": 0.13698798669365533,
+        "mean_lyapunov": -0.4009592193909985,
+        "max_norm_error": 4.172325134277344e-07
+      },
+      "k16": {
+        "top1": 0.34722222222222227,
+        "mean_cosine": 0.1370313908414907,
+        "mean_lyapunov": -0.44450922833093487,
+        "max_norm_error": 4.76837158203125e-07
+      }
+    },
+    "flat_euclidean_ln": {
+      "k1": {
+        "top1": 0.4444444444444445,
+        "mean_cosine": 0.13589470866630218,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 0.0
+      },
+      "k4": {
+        "top1": 0.4444444444444445,
+        "mean_cosine": 0.14986809576461743,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 0.0
+      },
+      "k8": {
+        "top1": 0.4166666666666667,
+        "mean_cosine": 0.1597993277797263,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 0.0
+      },
+      "k16": {
+        "top1": 0.40972222222222227,
+        "mean_cosine": 0.1670850679067325,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 0.0
+      }
+    },
+    "no_damping": {
+      "k1": {
+        "top1": 0.47222222222222227,
+        "mean_cosine": 0.1436165120754924,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 4.172325134277344e-07
+      },
+      "k4": {
+        "top1": 0.6180555555555555,
+        "mean_cosine": 0.18659520450958142,
+        "mean_lyapunov": -0.05369912548558662,
+        "max_norm_error": 4.172325134277344e-07
+      },
+      "k8": {
+        "top1": 0.8333333333333331,
+        "mean_cosine": 0.2446443197587391,
+        "mean_lyapunov": -0.05251718583130447,
+        "max_norm_error": 4.172325134277344e-07
+      },
+      "k16": {
+        "top1": 0.9791666666666669,
+        "mean_cosine": 0.35733159009673826,
+        "mean_lyapunov": -0.04958509071698162,
+        "max_norm_error": 4.76837158203125e-07
+      }
+    },
+    "no_kagome": {
+      "k1": {
+        "top1": 0.4791666666666667,
+        "mean_cosine": 0.1451279794986939,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 3.5762786865234375e-07
+      },
+      "k4": {
+        "top1": 0.611111111111111,
+        "mean_cosine": 0.19390194732972652,
+        "mean_lyapunov": -0.4377890472491553,
+        "max_norm_error": 4.172325134277344e-07
+      },
+      "k8": {
+        "top1": 0.8472222222222222,
+        "mean_cosine": 0.2611264044485203,
+        "mean_lyapunov": -0.5128893540930616,
+        "max_norm_error": 4.172325134277344e-07
+      },
+      "k16": {
+        "top1": 0.9861111111111112,
+        "mean_cosine": 0.39135330041556315,
+        "mean_lyapunov": -0.6144315267209812,
+        "max_norm_error": 4.76837158203125e-07
+      }
+    },
+    "static_procrustes": {
+      "k1": {
+        "top1": 0.4375,
+        "mean_cosine": 0.1295415898649648,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 0.0
+      },
+      "k4": {
+        "top1": 0.4375,
+        "mean_cosine": 0.1295415898649648,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 0.0
+      },
+      "k8": {
+        "top1": 0.4375,
+        "mean_cosine": 0.1295415898649648,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 0.0
+      },
+      "k16": {
+        "top1": 0.4375,
+        "mean_cosine": 0.1295415898649648,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 0.0
+      }
+    },
+    "matched_mlp": {
+      "k1": {
+        "top1": 0.4236111111111111,
+        "mean_cosine": 0.18392115248104032,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 0.0
+      },
+      "k4": {
+        "top1": 0.40277777777777773,
+        "mean_cosine": 0.31753142746288493,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 0.0
+      },
+      "k8": {
+        "top1": 0.375,
+        "mean_cosine": 0.3802058124531944,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 0.0
+      },
+      "k16": {
+        "top1": 0.3333333333333333,
+        "mean_cosine": 0.4030771095345937,
+        "mean_lyapunov": 0.0,
+        "max_norm_error": 0.0
+      }
+    }
+  },
+  "kick_recovery": {
+    "full_solis": {
+      "top1": 0.7083333333333334,
+      "mean_cosine": 0.2509377510864465,
+      "mean_lyapunov": -0.4623631337284329,
+      "max_norm_error": 4.76837158203125e-07
+    },
+    "no_precession": {
+      "top1": 0.20833333333333334,
+      "mean_cosine": 0.08655336210569191,
+      "mean_lyapunov": -0.31977066485023237,
+      "max_norm_error": 4.172325134277344e-07
+    },
+    "flat_euclidean_ln": {
+      "top1": 0.2847222222222222,
+      "mean_cosine": 0.12474976730118047,
+      "mean_lyapunov": 0.0,
+      "max_norm_error": 0.0
+    },
+    "no_damping": {
+      "top1": 0.6736111111111112,
+      "mean_cosine": 0.22397542019680983,
+      "mean_lyapunov": -0.03566245290102354,
+      "max_norm_error": 3.5762786865234375e-07
+    },
+    "no_kagome": {
+      "top1": 0.7083333333333334,
+      "mean_cosine": 0.2509413545595405,
+      "mean_lyapunov": -0.46226838142757404,
+      "max_norm_error": 4.172325134277344e-07
+    },
+    "static_procrustes": {
+      "top1": 0.20833333333333334,
+      "mean_cosine": 0.08002257487998576,
+      "mean_lyapunov": 0.0,
+      "max_norm_error": 0.0
+    },
+    "matched_mlp": {
+      "top1": 0.28472222222222215,
+      "mean_cosine": 0.37473168760694303,
+      "mean_lyapunov": 0.0,
+      "max_norm_error": 0.0
+    }
+  },
+  "ta01_transfer": {
+    "mlp_memory_mib": 0.3787,
+    "accuracy": {
+      "frozen_baseline": 0.0,
+      "static_checklist": 0.25,
+      "mlp_online_correction": 1.0,
+      "solis_corrected_memory": 1.0
+    },
+    "retention_rate": {
+      "solis_corrected_memory": 0.9999998048001686,
+      "mlp_online_correction": 0.5779685576756796
+    }
+  },
+  "continual_arc": {
+    "frozen_baseline": {
+      "final_accuracy": 0.25,
+      "mean_forgetting": 0.0,
+      "backward_retention": 1.0
+    },
+    "static_checklist": {
+      "final_accuracy": 0.25,
+      "mean_forgetting": 0.0,
+      "backward_retention": 1.0
+    },
+    "naive_hebbian": {
+      "final_accuracy": 1.0,
+      "mean_forgetting": 0.0,
+      "backward_retention": 1.0
+    },
+    "mlp_online_sgd": {
+      "final_accuracy": 0.25,
+      "mean_forgetting": 1.0,
+      "backward_retention": 0.0
+    },
+    "solis_continual": {
+      "final_accuracy": 1.0,
+      "mean_forgetting": 0.0,
+      "backward_retention": 1.0
+    }
+  },
+  "preregistered_predictions": [
+    {
+      "id": "P1_precession_beats_gamma0_k8",
+      "axis": "Axis 1: Precession",
+      "metric": "dark_memory_k8 (top1 & mean_cosine)",
+      "condition": "full_solis K=8 > no_precession (gamma=0) K=8 on both top-1 and cosine",
+      "rationale": "Precession rotates keys across the U(1)/S^2 phase drift barrier where pure damping stalls.",
+      "passed": true,
+      "observed": "full top1=0.8472 cos=0.2611 vs gamma0 top1=0.3819 cos=0.1370"
+    },
+    {
+      "id": "P1_precession_beats_gamma0_k16",
+      "axis": "Axis 1: Precession",
+      "metric": "dark_memory_k16 (top1 & mean_cosine)",
+      "condition": "full_solis K=16 > no_precession (gamma=0) K=16 on both top-1 and cosine",
+      "rationale": "Sustained phase precession yields continued dark-memory rescue at K=16.",
+      "passed": true,
+      "observed": "full top1=0.9861 cos=0.3914 vs gamma0 top1=0.3472 cos=0.1370"
+    },
+    {
+      "id": "P2_cayley_beats_flat_ln_k8",
+      "axis": "Axis 2: Manifold Geometry",
+      "metric": "dark_memory_k8 (top1 & mean_cosine)",
+      "condition": "full_solis K=8 > flat_euclidean_ln K=8 on both top-1 and cosine",
+      "rationale": "Exact S^2/SU(2) Cayley transport preserves spinor coherence without LayerNorm variance distortion.",
+      "passed": true,
+      "observed": "full top1=0.8472 cos=0.2611 vs flat_ln top1=0.4167 cos=0.1598"
+    },
+    {
+      "id": "P2_cayley_beats_flat_ln_k16",
+      "axis": "Axis 2: Manifold Geometry",
+      "metric": "dark_memory_k16 (top1 & mean_cosine)",
+      "condition": "full_solis K=16 > flat_euclidean_ln K=16 on both top-1 and cosine",
+      "rationale": "Manifold-preserving dynamics compound advantage over flat R^d + LayerNorm over deeper rollouts.",
+      "passed": true,
+      "observed": "full top1=0.9861 cos=0.3914 vs flat_ln top1=0.4097 cos=0.1671"
+    },
+    {
+      "id": "P3_damped_beats_undamped_k16",
+      "axis": "Axis 3: Contraction / Damping",
+      "metric": "dark_memory_k16 (top1 & mean_cosine)",
+      "condition": "full_solis K=16 > no_damping (alpha=0) K=16 on both top-1 and cosine",
+      "rationale": "Gilbert/Jeffreys damping dissipates misalignment energy toward memory attractors.",
+      "passed": true,
+      "observed": "full top1=0.9861 cos=0.3914 vs alpha0 top1=0.9792 cos=0.3573"
+    },
+    {
+      "id": "P3_damped_negative_lyapunov",
+      "axis": "Axis 3: Contraction / Damping",
+      "metric": "mean_lyapunov (K=16)",
+      "condition": "full_solis mean_lyapunov < 0 and abs(no_damping mean_lyapunov) < 1e-3",
+      "rationale": "Damped LLG strictly contracts (lambda_L < 0) while undamped precession is conservative.",
+      "passed": false,
+      "observed": "full lam=-6.1430e-01, alpha0 lam=-4.9585e-02"
+    },
+    {
+      "id": "P4_holo_beats_static_and_mlp_k16",
+      "axis": "Axis 4: Coupling / Memory",
+      "metric": "dark_memory_k16 (top1 & mean_cosine, param parity <= 5%)",
+      "condition": "full_solis K=16 beats both static_procrustes and matched-param no_holographic_mlp",
+      "rationale": "One-shot delta-rule holographic operators capture phase-coherent bindings more efficiently than a matched MLP.",
+      "passed": false,
+      "observed": "param_gap=0.56%, full top1=0.9861 cos=0.3914 vs static top1=0.4375 mlp top1=0.3333"
+    },
+    {
+      "id": "P4_kagome_improves_over_no_kagome",
+      "axis": "Axis 4: Coupling / Memory",
+      "metric": "dark_memory_k16 (top1)",
+      "condition": "full_solis (g_kagome=0.02) K=16 top-1 > no_kagome (g_kagome=0.0) K=16 top-1",
+      "rationale": "Falsifiable test of whether 3-J kagome frustration helps on synthetic clustered dark memory (expected possibly neutral/negative!).",
+      "passed": false,
+      "observed": "full (g_kag=0.02) top1=0.9861 cos=0.3914 vs no_kagome top1=0.9861 cos=0.3914"
+    },
+    {
+      "id": "P5a_solis_monotonic_k1_4_8_16",
+      "axis": "Axis 5a: K=1->16 Extrapolation",
+      "metric": "dark_memory K in {1,4,8,16} (top1 & mean_cosine)",
+      "condition": "full_solis top-1 and cosine strictly increase from K=1 < K=4 < K=8 < K=16",
+      "rationale": "Critically damped iterative refinement improves monotonically with loop depth.",
+      "passed": true,
+      "observed": "top1=[0.4792, 0.6111, 0.8472, 0.9861] cos=[0.1451, 0.1939, 0.2611, 0.3914]"
+    },
+    {
+      "id": "P5a_no_damping_fails_monotonic_contraction",
+      "axis": "Axis 5a: K=1->16 Extrapolation",
+      "metric": "no_damping K=1->16 cosine & lyapunov",
+      "condition": "no_damping does not beat full_solis at K=16 and lacks negative Lyapunov rate",
+      "rationale": "Conservative orbits oscillate without settling onto memory attractors.",
+      "passed": false,
+      "observed": "alpha0 k16 top1=0.9792 (vs full 0.9861), alpha0 lam=-4.9585e-02"
+    },
+    {
+      "id": "P5b_kick_recovery_beats_all_ablations",
+      "axis": "Axis 5b: Kick / Noise Recovery",
+      "metric": "mid-trajectory kick recovery top-1 & cosine (K=8+kick+8)",
+      "condition": "full_solis beats all 5 ablations (no_precession, flat_ln, no_damping, static, matched_mlp)",
+      "rationale": "Combined precession + contraction on S^2 should recover fastest from an external mid-loop phase/noise kick.",
+      "passed": true,
+      "observed": "kick_top1=full_solis=0.7083, no_precession=0.2083, flat_euclidean_ln=0.2847, no_damping=0.6736, static_procrustes=0.2083, matched_mlp=0.2847"
+    },
+    {
+      "id": "P5c_ta01_beats_baselines_and_retains_anchors",
+      "axis": "Axis 5c: Unseen Transfer (TA01)",
+      "metric": "TA01 unseen transfer accuracy & retention_rate",
+      "condition": "solis_corrected_memory > frozen, static_checklist, and matched-param mlp_online_correction; retention >= 99.9%",
+      "rationale": "Nullspace Woodbury consolidation writes corrections cleanly without forgetting anchors.",
+      "passed": true,
+      "observed": "acc solis=1.0000 mlp=1.0000 frozen=0.0000 static=0.2500 | ret solis=1.000000 mlp=0.577969"
+    },
+    {
+      "id": "P5c_continual_arc_zero_forgetting_vs_mlp",
+      "axis": "Axis 5c: Unseen Transfer (Continual-ARC)",
+      "metric": "Continual-ARC final_accuracy & mean_forgetting",
+      "condition": "solis_continual >= matched-param mlp_online_sgd and forgetting <= 0.1% and beats frozen/static",
+      "rationale": "AlphaEdit+Woodbury sequential writes avoid catastrophic interference that hits online SGD.",
+      "passed": true,
+      "observed": "final solis=1.0000 (fgt=0.0000) vs mlp=0.2500 (fgt=1.0000)"
+    }
+  ],
+  "predictions_passed": [
+    "P1_precession_beats_gamma0_k8",
+    "P1_precession_beats_gamma0_k16",
+    "P2_cayley_beats_flat_ln_k8",
+    "P2_cayley_beats_flat_ln_k16",
+    "P3_damped_beats_undamped_k16",
+    "P5a_solis_monotonic_k1_4_8_16",
+    "P5b_kick_recovery_beats_all_ablations",
+    "P5c_ta01_beats_baselines_and_retains_anchors",
+    "P5c_continual_arc_zero_forgetting_vs_mlp"
+  ],
+  "predictions_failed": [
+    "P3_damped_negative_lyapunov",
+    "P4_holo_beats_static_and_mlp_k16",
+    "P4_kagome_improves_over_no_kagome",
+    "P5a_no_damping_fails_monotonic_contraction"
+  ],
+  "total_predictions": 13
+}

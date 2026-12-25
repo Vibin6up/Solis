@@ -1,6 +1,7 @@
 """Solis Core modules (``localrsi.solis``)."""
 
 from localrsi.solis.core import (
+    AblationMode,
     RefinementResult,
     SolisCore,
     SolisCoreConfig,
@@ -49,6 +50,7 @@ from localrsi.solis.vocabulary import (
 )
 
 __all__ = [
+    "AblationMode",
     "AnalyticalLaplacian9Pt",
     "DomainReading",
     "HolographicField",

@@ -4,17 +4,29 @@ Operates natively inside the 256-PC (512-byte) or 512-PC Canonical Platonic Mesh
 with strict ``fp32`` / ``complex64`` internal dynamics and an exact cancellation-free
 residual SU(2) Cayley spinor lift whose Hopf projection matches ``cayley_step``
 to machine precision.
+
+Peer-review framing:
+    LLG precession/damping, frustrated 3-J kagome coupling, and delta-rule
+    holographic memory are treated strictly as *testable computational priors*
+    for LocalRSI—never as literal claims that biological brains run magnetic
+    spin precession. As a clean biological parallel for Solis's two-timescale
+    split (fast neuronal spinors coupled through a slow, diffuse holographic
+    field), see Kozachkov, Kastanenka, & Krotov (PNAS 2023), "Building
+    transformers from neurons and astrocytes".
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 import math
 import time
+from typing import Any
 
 import numpy as np
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from torch import Tensor
 
 from localrsi.bus.platonic_shm import (
@@ -89,6 +101,17 @@ def spinors_to_platonic(psi: Tensor, norms: Tensor) -> Tensor:
     return torch.stack((re, im), dim=-1).reshape(*psi.shape[:-2], psi.shape[-2] * 4)
 
 
+class AblationMode(str, Enum):
+    """Matched-budget single-mechanism ablation toggles for ``SolisCore``."""
+
+    NONE = "none"
+    NO_PRECESSION = "no_precession"
+    FLAT_EUCLIDEAN_LN = "flat_euclidean_ln"
+    NO_DAMPING = "no_damping"
+    NO_HOLOGRAPHIC_STATIC = "no_holographic_static"
+    NO_HOLOGRAPHIC_MLP = "no_holographic_mlp"
+
+
 @dataclass
 class SolisCoreConfig:
     """Configuration for the unified ``< 50 MiB`` fp32 ``SolisCore`` key-refiner."""
@@ -110,8 +133,13 @@ class SolisCoreConfig:
     norm_blend: float = 0.0
     default_steps: int = 8
     eps: float = 1e-8
+    ablation_mode: AblationMode = AblationMode.NONE
+    mlp_train_steps: int = 80
+    mlp_lr: float = 3e-3
 
     def __post_init__(self) -> None:
+        if not isinstance(self.ablation_mode, AblationMode):
+            self.ablation_mode = AblationMode(self.ablation_mode)
         if self.platonic_dim <= 0 or self.platonic_dim % 4 != 0:
             raise ValueError(
                 f"platonic_dim must be a positive multiple of 4, got {self.platonic_dim}."
@@ -146,24 +174,39 @@ class SolisCore(nn.Module):
         self.num_spinors = cfg.platonic_dim // 4
         self.complex_dim = cfg.platonic_dim // 2
 
-        self.kagome = KagomeCoupling(
-            lx=cfg.kagome_lx,
-            ly=cfg.kagome_ly,
-            j_r=cfg.j_rgb[0],
-            j_g=cfg.j_rgb[1],
-            j_b=cfg.j_rgb[2],
-            periodic=True,
-        )
-        self.num_kagome_sites = self.kagome.num_sites
-
-        self.holographic = HolographicField(
-            key_dim=self.complex_dim,
-            val_dim=self.complex_dim,
-            decay_rates=cfg.decay_rates,
-            learning_rates=cfg.learning_rate,
-            eps=cfg.eps,
-        )
+        self.num_kagome_sites = 3 * cfg.kagome_lx * cfg.kagome_ly
         self.register_buffer("_ez", torch.tensor([0.0, 0.0, 1.0], dtype=torch.float32))
+
+        if cfg.ablation_mode == AblationMode.NO_HOLOGRAPHIC_MLP:
+            self.kagome: KagomeCoupling | None = None
+            self.holographic: HolographicField | None = None
+            # Match full SolisCore's 3-band complex64 operator parameter count:
+            # 3 * complex_dim^2 real scalars ~ 2 * platonic_dim * hidden_dim.
+            hidden_dim = max(16, int(round((3 * (self.complex_dim ** 2)) / self.platonic_dim)))
+            self.mlp_hidden_dim = hidden_dim
+            self.mlp_fc1: nn.Linear | None = nn.Linear(self.platonic_dim, hidden_dim, dtype=torch.float32)
+            self.mlp_fc2: nn.Linear | None = nn.Linear(hidden_dim, self.platonic_dim, dtype=torch.float32)
+            self.mlp_ln: nn.LayerNorm | None = nn.LayerNorm(self.platonic_dim, dtype=torch.float32)
+        else:
+            self.kagome = KagomeCoupling(
+                lx=cfg.kagome_lx,
+                ly=cfg.kagome_ly,
+                j_r=cfg.j_rgb[0],
+                j_g=cfg.j_rgb[1],
+                j_b=cfg.j_rgb[2],
+                periodic=True,
+            )
+            self.holographic = HolographicField(
+                key_dim=self.complex_dim,
+                val_dim=self.complex_dim,
+                decay_rates=cfg.decay_rates,
+                learning_rates=cfg.learning_rate,
+                eps=cfg.eps,
+            )
+            self.mlp_hidden_dim = 0
+            self.mlp_fc1 = None
+            self.mlp_fc2 = None
+            self.mlp_ln = None
 
         # Cached real-float32 NumPy operator views for single-key CPU fast path.
         self._cpu_cache_versions: tuple[int, int] | None = None
@@ -178,6 +221,10 @@ class SolisCore(nn.Module):
         self._cpu_w_kag = None
 
     def _ensure_cpu_cache(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        if self.holographic is None or self.kagome is None:
+            raise RuntimeError(
+                f"CPU holographic cache unavailable for ablation_mode={self.config.ablation_mode.value}."
+            )
         cur_versions = (int(self.holographic.field._version), int(self.kagome.j_rgb._version))
         if (
             self._cpu_cache_versions != cur_versions
@@ -213,11 +260,64 @@ class SolisCore(nn.Module):
         passes: int = 3,
         dt: float = 0.0,
     ) -> None:
-        """Write canonical Platonic keys into the multi-scale delta-rule holographic field."""
+        """Write canonical Platonic keys into holographic memory (or train MLP baseline)."""
         if passes < 1:
             raise ValueError(f"passes must be >= 1, got {passes}.")
         if keys.ndim != 2:
             raise ValueError(f"imprint_memories expects 2D [M, {self.platonic_dim}] keys.")
+        if keys.dtype != torch.float32:
+            raise TypeError(f"Expected float32 Platonic keys, got {keys.dtype}.")
+        if keys.shape[-1] != self.platonic_dim:
+            raise ValueError(f"Expected last dim {self.platonic_dim}, got {keys.shape[-1]}.")
+
+        mode = self.config.ablation_mode
+        if mode == AblationMode.NO_HOLOGRAPHIC_STATIC:
+            return
+
+        if mode == AblationMode.NO_HOLOGRAPHIC_MLP:
+            assert self.mlp_fc1 is not None and self.mlp_fc2 is not None and self.mlp_ln is not None
+            target = keys if values is None else values
+            if target.shape != keys.shape:
+                raise ValueError(
+                    f"values shape {tuple(target.shape)} != keys shape {tuple(keys.shape)}."
+                )
+            dev = self._ez.device
+            k_in = keys.detach().to(device=dev, dtype=torch.float32)
+            t_out = target.detach().to(device=dev, dtype=torch.float32)
+            k_scale = torch.linalg.vector_norm(k_in, ord=2, dim=-1, keepdim=True).clamp(min=self.config.eps)
+            t_scale = torch.linalg.vector_norm(t_out, ord=2, dim=-1, keepdim=True).clamp(min=self.config.eps)
+            k_normed = k_in / k_scale
+            t_normed = t_out / t_scale
+            gen = torch.Generator(device=dev).manual_seed(12345)
+            opt = torch.optim.Adam(
+                list(self.mlp_fc1.parameters())
+                + list(self.mlp_fc2.parameters())
+                + list(self.mlp_ln.parameters()),
+                lr=self.config.mlp_lr,
+            )
+            n_train = min(160, int(self.config.mlp_train_steps) * max(1, passes // 2))
+            dt_f = float(self.config.dt)
+            sqrt_d = math.sqrt(float(self.platonic_dim))
+            with torch.enable_grad():
+                for _ in range(n_train):
+                    noise = torch.randn(k_normed.shape, generator=gen, device=dev, dtype=torch.float32)
+                    noise = noise / torch.clamp(
+                        torch.linalg.vector_norm(noise, ord=2, dim=-1, keepdim=True), min=self.config.eps
+                    )
+                    x_mix = torch.cat([k_normed, k_normed + 0.35 * noise], dim=0)
+                    y_mix = torch.cat([t_normed, t_normed], dim=0)
+                    x_cur = x_mix
+                    # Unroll 2 residual steps during training so K-step rollout stays stable.
+                    for _s in range(2):
+                        delta = self.mlp_fc2(F.gelu(self.mlp_fc1(x_cur)))
+                        x_cur = self.mlp_ln(x_cur + dt_f * delta) / sqrt_d
+                    loss = F.mse_loss(x_cur, y_mix)
+                    opt.zero_grad(set_to_none=True)
+                    loss.backward()
+                    opt.step()
+            return
+
+        assert self.holographic is not None
         z_keys = self._pack_complex_keys(keys)
         if values is None:
             k_norms = torch.linalg.vector_norm(z_keys, ord=2, dim=-1, keepdim=True)
@@ -373,20 +473,42 @@ class SolisCore(nn.Module):
         gamma_override: float | None = None,
         alpha_override: float | None = None,
         use_fast_path: bool = True,
+        ablation_override: AblationMode | str | None = None,
     ) -> RefinementResult:
-        """Loop ``K`` exact ``fp32`` Cayley + residual SU(2) spinor LLG steps."""
+        """Loop ``K`` exact ``fp32`` Cayley + residual SU(2) spinor LLG steps (or ablation)."""
         if key.dtype != torch.float32:
             raise TypeError(f"SolisCore.refine_key requires float32 input, got {key.dtype}.")
         if key.shape[-1] != self.platonic_dim:
             raise ValueError(f"Expected last dim {self.platonic_dim}, got {key.shape[-1]}.")
 
         cfg = self.config
+        mode = (
+            cfg.ablation_mode
+            if ablation_override is None
+            else (
+                ablation_override
+                if isinstance(ablation_override, AblationMode)
+                else AblationMode(ablation_override)
+            )
+        )
         steps = int(cfg.default_steps if num_steps is None else num_steps)
         if steps < 0:
             raise ValueError(f"num_steps must be >= 0, got {steps}.")
 
-        gamma = float(cfg.gamma if gamma_override is None else gamma_override)
-        alpha = float(cfg.alpha if alpha_override is None else alpha_override)
+        if gamma_override is not None:
+            gamma = float(gamma_override)
+        elif mode == AblationMode.NO_PRECESSION:
+            gamma = 0.0
+        else:
+            gamma = float(cfg.gamma)
+
+        if alpha_override is not None:
+            alpha = float(alpha_override)
+        elif mode == AblationMode.NO_DAMPING:
+            alpha = 0.0
+        else:
+            alpha = float(cfg.alpha)
+
         dt = float(cfg.dt)
         omega_z = float(cfg.omega)
         g_holo = float(cfg.g_holo)
@@ -404,8 +526,109 @@ class SolisCore(nn.Module):
         for dim_s in lead:
             batch_flat *= int(dim_s)
 
+        if mode == AblationMode.NO_HOLOGRAPHIC_STATIC:
+            t0_ns = time.perf_counter_ns()
+            with torch.no_grad():
+                x_2d = x.reshape(batch_flat, self.platonic_dim)
+                psi, _ = platonic_to_spinors(x_2d, eps=eps)
+                bloch_out = spinors_to_bloch(psi).reshape(*lead, self.num_spinors, 3)
+                refined = x.clone()
+                if single:
+                    refined = refined.squeeze(0)
+                    bloch_out = bloch_out.squeeze(0)
+            return RefinementResult(
+                refined_key=refined,
+                bloch_final=bloch_out,
+                trace=None,
+                num_steps=0,
+                latency_ms=(time.perf_counter_ns() - t0_ns) / 1_000_000.0,
+            )
+
+        if mode == AblationMode.NO_HOLOGRAPHIC_MLP:
+            if self.mlp_fc1 is None or self.mlp_fc2 is None or self.mlp_ln is None:
+                raise RuntimeError(
+                    "NO_HOLOGRAPHIC_MLP requires constructing SolisCore with "
+                    "ablation_mode=AblationMode.NO_HOLOGRAPHIC_MLP."
+                )
+            t0_ns = time.perf_counter_ns()
+            x_2d = x.reshape(batch_flat, self.platonic_dim)
+            sqrt_d = math.sqrt(float(self.platonic_dim))
+            with torch.no_grad():
+                orig_norm = torch.linalg.vector_norm(x_2d, ord=2, dim=-1, keepdim=True)
+                x_cur = x_2d / torch.clamp(orig_norm, min=eps)
+                for _ in range(steps):
+                    delta = self.mlp_fc2(F.gelu(self.mlp_fc1(x_cur)))
+                    x_cur = self.mlp_ln(x_cur + dt * delta) / sqrt_d
+                refined_2d = x_cur * orig_norm
+                psi_out, _ = platonic_to_spinors(refined_2d, eps=eps)
+                bloch_out = spinors_to_bloch(psi_out).reshape(*lead, self.num_spinors, 3)
+                refined = refined_2d.reshape(*lead, self.platonic_dim)
+                if single:
+                    refined = refined.squeeze(0)
+                    bloch_out = bloch_out.squeeze(0)
+            return RefinementResult(
+                refined_key=refined,
+                bloch_final=bloch_out,
+                trace=None,
+                num_steps=steps,
+                latency_ms=(time.perf_counter_ns() - t0_ns) / 1_000_000.0,
+            )
+
+        if self.holographic is None or self.kagome is None:
+            raise RuntimeError(
+                f"Holographic/kagome operators unavailable for ablation_mode={cfg.ablation_mode.value}."
+            )
+
+        if mode == AblationMode.FLAT_EUCLIDEAN_LN:
+            t0_ns = time.perf_counter_ns()
+            x_2d = x.reshape(batch_flat, self.platonic_dim)
+            sqrt_d = math.sqrt(float(self.platonic_dim))
+            with torch.no_grad():
+                orig_norm = torch.linalg.vector_norm(x_2d, ord=2, dim=-1, keepdim=True)
+                x0 = x_2d
+                x_cur = x_2d
+                f_eff_t = self._effective_field_matrix(x_2d.device).T.contiguous()
+                w_kag = (
+                    self.kagome.dense_coupling_matrix().to(device=x_2d.device, dtype=torch.float32)
+                    if g_kagome != 0.0
+                    else None
+                )
+                for _ in range(steps):
+                    z = self._pack_complex_keys(x_cur)
+                    z_norm = torch.linalg.vector_norm(z, ord=2, dim=-1, keepdim=True)
+                    k_hat = z / torch.clamp(z_norm, min=eps)
+                    z_mem = k_hat @ f_eff_t
+                    x_mem_raw = torch.stack((z_mem.real, z_mem.imag), dim=-1).reshape(
+                        batch_flat, self.platonic_dim
+                    ).to(torch.float32)
+                    x_mem_norm = torch.linalg.vector_norm(x_mem_raw, ord=2, dim=-1, keepdim=True)
+                    x_mem = x_mem_raw * (orig_norm / torch.clamp(x_mem_norm, min=eps))
+                    drive = g_holo * (x_mem - x_cur) + g_anchor * (x0 - x_cur)
+                    if w_kag is not None:
+                        x_blocks = x_cur.reshape(batch_flat, self.num_spinors, 4)
+                        kag_upd = torch.matmul(w_kag, x_blocks[:, :n_kag, :])
+                        drive_blocks = drive.reshape(batch_flat, self.num_spinors, 4)
+                        drive_blocks[:, :n_kag, :] = drive_blocks[:, :n_kag, :] + g_kagome * kag_upd
+                        drive = drive_blocks.reshape(batch_flat, self.platonic_dim)
+                    x_next = F.layer_norm(x_cur + dt * drive, (self.platonic_dim,))
+                    x_cur = x_next * (orig_norm / sqrt_d)
+                psi_out, _ = platonic_to_spinors(x_cur, eps=eps)
+                bloch_out = spinors_to_bloch(psi_out).reshape(*lead, self.num_spinors, 3)
+                refined = x_cur.reshape(*lead, self.platonic_dim)
+                if single:
+                    refined = refined.squeeze(0)
+                    bloch_out = bloch_out.squeeze(0)
+            return RefinementResult(
+                refined_key=refined,
+                bloch_final=bloch_out,
+                trace=None,
+                num_steps=steps,
+                latency_ms=(time.perf_counter_ns() - t0_ns) / 1_000_000.0,
+            )
+
         if (
             use_fast_path
+            and mode in (AblationMode.NONE, AblationMode.NO_PRECESSION, AblationMode.NO_DAMPING)
             and key.device.type == "cpu"
             and batch_flat == 1
             and not track_lyapunov
@@ -536,20 +759,23 @@ class SolisCore(nn.Module):
         frame = in_bus.read_latest(verify_crc=verify_crc)
         if frame is None:
             return None
-        target_dev = torch.device(device) if device is not None else self.holographic.field.device
+        target_dev = torch.device(device) if device is not None else self._ez.device
         if (
             target_dev.type == "cpu"
+            and self.config.ablation_mode in (AblationMode.NONE, AblationMode.NO_PRECESSION, AblationMode.NO_DAMPING)
             and not track_lyapunov
             and self.config.norm_blend == 0.0
         ):
             cfg = self.config
             steps = int(cfg.default_steps if num_steps is None else num_steps)
+            gamma = 0.0 if cfg.ablation_mode == AblationMode.NO_PRECESSION else float(cfg.gamma)
+            alpha = 0.0 if cfg.ablation_mode == AblationMode.NO_DAMPING else float(cfg.alpha)
             t0_ns = time.perf_counter_ns()
             out_np, bloch_np = self._refine_single_cpu_fast(
                 x_np=frame.coords,
                 steps=steps,
-                gamma=float(cfg.gamma),
-                alpha=float(cfg.alpha),
+                gamma=gamma,
+                alpha=alpha,
                 dt=float(cfg.dt),
                 omega_z=float(cfg.omega),
                 g_holo=float(cfg.g_holo),
@@ -600,8 +826,37 @@ class SolisCore(nn.Module):
             total += b.numel() * b.element_size()
         return total
 
+    def budget_summary(self, num_steps: int = 8) -> dict[str, Any]:
+        """Return parameter, memory, and analytical FLOP budget for this mode."""
+        mem_b = self.memory_bytes()
+        mode = self.config.ablation_mode
+        d = self.platonic_dim
+        c = self.complex_dim
+        n_s = self.num_spinors
+        n_k = self.num_kagome_sites
+        if mode == AblationMode.NO_HOLOGRAPHIC_STATIC:
+            flops = 0
+        elif mode == AblationMode.NO_HOLOGRAPHIC_MLP:
+            # 2 linear layers (2 * 2 * d * h) + GELU + LayerNorm per step
+            flops = num_steps * (4 * d * self.mlp_hidden_dim + 8 * d)
+        elif mode == AblationMode.FLAT_EUCLIDEAN_LN:
+            # Complex matvec (8 * c^2) + kagome (4 * 2 * n_k^2) + LayerNorm per step
+            flops = num_steps * (8 * c * c + 8 * n_k * n_k + 8 * d)
+        else:
+            # Complex matvec (8 * c^2) + kagome (3 * 2 * n_k^2) + SU(2)/SO(3) Cayley (~80/spinor)
+            flops = num_steps * (8 * c * c + 6 * n_k * n_k + 80 * n_s)
+        return {
+            "ablation_mode": mode.value,
+            "memory_bytes": int(mem_b),
+            "memory_mib": round(mem_b / (1024 * 1024), 4),
+            "float32_equiv_params": int(mem_b // 4),
+            "num_steps": int(num_steps),
+            "estimated_flops_per_query": int(flops),
+        }
+
 
 __all__ = [
+    "AblationMode",
     "RefinementResult",
     "SolisCore",
     "SolisCoreConfig",
