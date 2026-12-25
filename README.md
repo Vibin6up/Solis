@@ -4,8 +4,6 @@
 
 It is designed to sit **read-only** beside a host LLM over a shared-memory **256-PC (512-byte) Canonical Platonic Mesh** ring buffer (from [Arcuate](https://github.com/Vibin6up/arcuate)), running entirely on CPU with **`+0.00 MiB` GPU VRAM overhead** and `p50 ≈ 0.36 ms` latency at `K = 8` refinement steps.
 
-> **Branch note:** This workspace is currently on `solis-phase5-live-curve` (`1d98afe`), which includes Phase 5 real `Qwen4-35B-A3B` validation and Phase 5b mitigations. `main` is at `c2eaa73` (through Phase 5).
-
 ---
 
 ## Why Solis Exists
