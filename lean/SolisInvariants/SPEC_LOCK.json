@@ -1,0 +1,80 @@
+{
+  "allowed_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "lean_version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)",
+  "modules": {
+    "JeffreysContraction.lean": {
+      "file_sha256": "346b0f6b3369a8d5d4e7b19a7187c593733e7209345cc6555117e991138b4bbb",
+      "spec_sha256": "a28f67047519dd92d1e8eca3f762624ea81bd9ab2720938b802e84fa636c43a7"
+    },
+    "NullspaceMitosis.lean": {
+      "file_sha256": "120730819c80b2bc54e589814a2f5b530e7bbd4775bbc17b130a95dc17f367f3",
+      "spec_sha256": "3bc44da72f8720e8c970eeb46a30455b09c5be3a572232612f5441d0a9349bc0"
+    },
+    "StructuralWords.lean": {
+      "file_sha256": "3b7169eae4bc10f37ecac47d2c88649dcd6de8d5019d0b590c834c7f759b140d",
+      "spec_sha256": "b08d4194a5bd95d8f49d5fa952bd8bf06a72c7c94f21fae9c2242d2f647fe322"
+    },
+    "UnitSphere.lean": {
+      "file_sha256": "20c206a1194ab545ba62eaa5b344e444f5783ab8d0bd8122279c6f633404ac7c",
+      "spec_sha256": "b8f167f1da0ba45ef9ad618e60400b29f0eefafca5c0217322e3812afd4455bb"
+    }
+  },
+  "required_counterexamples": [
+    {
+      "module": "UnitSphere",
+      "theorem": "SolisInvariants.eulerStep_fails_unit_sphere_counterexample"
+    },
+    {
+      "module": "UnitSphere",
+      "theorem": "SolisInvariants.brokenCayleyStep_fails_unit_sphere_counterexample"
+    }
+  ],
+  "required_theorems": {
+    "JeffreysContraction": [
+      "SolisInvariants.dot_s_llgRhs",
+      "SolisInvariants.zeemanRate_nonpos",
+      "SolisInvariants.jeffreysRate_nonpos",
+      "SolisInvariants.discrete_contraction"
+    ],
+    "NullspaceMitosis": [
+      "SolisInvariants.mitosis_zero_coupling_exact",
+      "SolisInvariants.nullspace_mitosis_preserves_key",
+      "SolisInvariants.mitosisAccum_preserves_key",
+      "SolisInvariants.mitosis_block_normSq"
+    ],
+    "StructuralWords": [
+      "SolisInvariants.w01_list_exchange",
+      "SolisInvariants.w01_group_exchange",
+      "SolisInvariants.w01_mat2_transpose_exchange",
+      "SolisInvariants.w02_group_conjugate_mul",
+      "SolisInvariants.w02_bijection_conjugate_comp",
+      "SolisInvariants.w03_group_telescope",
+      "SolisInvariants.w03_field_telescope",
+      "SolisInvariants.w04_bool_not_not",
+      "SolisInvariants.w04_list_reverse_reverse",
+      "SolisInvariants.w04_group_inv_inv",
+      "SolisInvariants.w04_field_neg_neg"
+    ],
+    "UnitSphere": [
+      "SolisInvariants.cayleyStep_normSq",
+      "SolisInvariants.cayleyStep_unit_sphere",
+      "SolisInvariants.cayleyOrbit_unit_sphere",
+      "SolisInvariants.cayleyStep_midpoint_eq"
+    ]
+  },
+  "required_witnesses": [
+    {
+      "module": "UnitSphere",
+      "theorem": "SolisInvariants.unitSphere_nondegenerate_witness"
+    },
+    {
+      "module": "UnitSphere",
+      "theorem": "SolisInvariants.unitSphere_orbit_k2_witness"
+    }
+  ],
+  "schema_version": 1
+}

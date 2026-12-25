@@ -9,7 +9,15 @@ Verified locally with `leanprover/lean4:v4.14.0` (`Lake 5.0.0-410fab7`) via `lak
 and `localrsi.verify.LeanGate` (0 errors, 0 warnings, 0 `sorry`s):
 
 - `UnitSphere.lean` — Norm preservation (`cayleyStep_normSq`), `K`-step unit-sphere
-  invariance (`cayleyOrbit_unit_sphere`), and midpoint Cayley identity (`cayleyStep_midpoint_eq`).
+  invariance (`cayleyOrbit_unit_sphere`), midpoint Cayley identity (`cayleyStep_midpoint_eq`),
+  plus anti-vacuity checks over concrete exact rationals `SolisRat`:
+  - Non-degenerate witnesses: `unitSphere_nondegenerate_witness`, `unitSphere_orbit_k2_witness`
+  - Counterexamples: `eulerStep_fails_unit_sphere_counterexample` (`5 ≠ 1`),
+    `brokenCayleyStep_fails_unit_sphere_counterexample` (`2 ≠ 1`)
+- `SPEC_LOCK.json` — Immutable SHA-256 lock on invariant definitions and theorem
+  statement headers enforced by `LeanGate`, `ActivePlayEngine`, `CommitGate`, and
+  `benchmarks/regression_battery.py` (alongside `#print axioms` checks rejecting
+  `sorryAx` and any custom `axiom`).
 - `JeffreysContraction.lean` — LLG sphere-tangency (`dot_s_llgRhs`), Zeeman dissipation
   (`zeemanRate_eq`, `zeemanRate_nonpos`, `zeemanRate_conservative`), Jeffreys
   two-timescale dissipation (`jeffreysRate_nonpos`), and discrete contraction (`discrete_contraction`).

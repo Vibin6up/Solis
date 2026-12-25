@@ -230,6 +230,22 @@ class ActivePlayEngine:
             self.receipts.append(receipt)
             return receipt
 
+        if self.lean_gate.spec_lock_path.is_file():
+            lock_ok, lock_errors = self.lean_gate.verify_spec_lock()
+            if not lock_ok:
+                receipt = DreamReceipt(
+                    proposal_id=proposal.proposal_id,
+                    word_id=proposal.word_id,
+                    sandbox_passed=True,
+                    sandbox_mode=sb.isolation_mode,
+                    sandbox_duration_ms=sb.duration_ms,
+                    lean_passed=False,
+                    promoted=False,
+                    rejection_reason=f"spec_lock_failed:{'; '.join(lock_errors)}",
+                )
+                self.receipts.append(receipt)
+                return receipt
+
         word = proposal.candidate_word
         lean_results = self.lean_gate.verify_word_readings(word, module_name=proposal.module_name)
         verified_domains = word.verified_domains()

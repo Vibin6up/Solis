@@ -153,8 +153,13 @@ def run_regression_battery(
         anchor_baseline=anchor_baseline,
     )
     dm_ok, dm_metrics = _check_dark_memory_k8()
-    sorry_hits = LeanGate(lean_project_dir).scan_for_sorry()
+    lean_gate = LeanGate(lean_project_dir)
+    sorry_hits = lean_gate.scan_for_sorry()
     lean_ok = len(sorry_hits) == 0
+    if lean_gate.spec_lock_path.is_file():
+        lock_ok, lock_errors = lean_gate.verify_spec_lock()
+    else:
+        lock_ok, lock_errors = True, []
 
     elapsed_s = time.perf_counter() - t0
     budget_ok = elapsed_s < budget_s
@@ -165,6 +170,7 @@ def run_regression_battery(
         "anchor_retention_ge_99_9pct": ar_ok,
         "dark_memory_k8_beats_controls": dm_ok,
         "lean_zero_sorry": lean_ok,
+        "lean_spec_lock_intact": lock_ok,
         "within_5s_budget": budget_ok,
     }
     return {
@@ -177,6 +183,7 @@ def run_regression_battery(
             "anchor_retention": ar_val,
             "dark_memory": dm_metrics,
             "lean_sorry_hits": sorry_hits,
+            "lean_spec_lock_errors": lock_errors,
         },
     }
 

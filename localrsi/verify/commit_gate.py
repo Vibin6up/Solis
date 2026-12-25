@@ -237,7 +237,18 @@ class CommitGate:
         ood_after = _mean_complex_cos(self.mitosis.augmented_read(k_eval), v_eval_z)
         ood_gain = ood_after - ood_before
 
-        # Stage 4: Lean-4 kernel verification.
+        # Stage 4: Lean-4 anti-vacuity lock + kernel verification.
+        if self.lean_gate.spec_lock_path.is_file():
+            av_ok, av_report = self.lean_gate.verify_anti_vacuity()
+            lean_checks["anti_vacuity_lock"] = av_ok
+            if not av_ok:
+                reason = (
+                    "; ".join(av_report.get("spec_lock_errors", []))
+                    or av_report.get("build_error")
+                    or "anti_vacuity_witness_or_counterexample_failed"
+                )
+                return _reject("lean_gate", f"anti_vacuity_failed:{reason}")
+
         for mod_name, thm in (*_CORE_REQUIRED_THEOREMS, *proposal.extra_lean_theorems):
             res = self.lean_gate.verify_theorem(thm, module_name=mod_name)
             lean_checks[thm] = res.passed
