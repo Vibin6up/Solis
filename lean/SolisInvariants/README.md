@@ -1,27 +1,29 @@
 # SolisInvariants (Lean 4)
 
-Formal invariant proofs for `localrsi.solis`.
+Formal invariant proofs for `localrsi.solis` (self-contained Lean `v4.14.0`, zero Mathlib dependency, zero `sorry`s).
 
-## Status (Phase 0)
+## Status (Phase 0 — Machine-Verified)
 
-- `UnitSphere.lean` — Drafted (self-contained, zero Mathlib dependency, zero `sorry`s).
-  Proves norm preservation (`normSq (cayleyStep a s) = normSq s`), unit-sphere
-  invariance over arbitrary `K`-step Cayley orbits, and the implicit midpoint
-  Cayley relation.
-  **Verification status:** Not yet compiled with `lake build` in this environment
-  because `lean` / `lake` / `elan` are not installed on this host.
+Verified locally with `leanprover/lean4:v4.14.0` (`Lake 5.0.0-410fab7`):
+`lake build` → **`Build completed successfully.`** (0 errors, 0 warnings, 0 `sorry`s).
+
+- `UnitSphere.lean` — Verified. Proves norm preservation (`normSq (cayleyStep a s) = normSq s`),
+  unit-sphere invariance over arbitrary `K`-step Cayley orbits (`cayleyOrbit_unit_sphere`),
+  and the implicit midpoint Cayley relation (`cayleyStep_midpoint_eq`).
+- `JeffreysContraction.lean` — Verified. Proves LLG sphere-tangency (`dot_s_llgRhs`),
+  exact Zeeman energy dissipation (`zeemanRate_eq`), Lyapunov monotonicity for `α ≥ 0`
+  (`zeemanRate_nonpos`), conservative precession limit (`zeemanRate_conservative`),
+  Jeffreys two-timescale dissipation bound (`jeffreysRate_nonpos`), and discrete residual
+  contraction (`discrete_contraction`).
 
 ## Planned Modules
 
-- `JeffreysContraction.lean` — Damping invariant & Lyapunov stability.
-- `NullspaceMitosis.lean` — Zero-shock growth preserves existing Procrustes keys.
-- `StructuralWords.lean` — Cross-domain Lean verification of extracted structural words (`W01..Wn`).
+- `NullspaceMitosis.lean` — Zero-shock growth preserves existing Procrustes keys (Phase 3).
+- `StructuralWords.lean` — Cross-domain Lean verification of extracted structural words (`W01..Wn`, Phase 2).
 
 ## Running Verification
 
-Once Lean 4 (`elan`) is installed (or via Kimina Lean Server / LeanInteract):
-
 ```bash
 cd lean/SolisInvariants
-lake build
+PATH="$HOME/.elan/bin:$PATH" lake build
 ```

@@ -66,3 +66,6 @@ venv/
 # Lean 4 build artifacts
 .lake/
 lean/**/.lake/
+
+# External reference clones
+/third_party/
