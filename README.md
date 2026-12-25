@@ -40,7 +40,7 @@ flowchart LR
 | **Wake / Sleep Consolidation & Auto-Mitosis** ([surprise_gate.py](localrsi/sleep/surprise_gate.py), [woodbury_imprint.py](localrsi/sleep/woodbury_imprint.py), [mitosis.py](localrsi/sleep/mitosis.py)) | `SurpriseGate` admits external/verifier shocks and unconditionally rejects `WORKER_SELF_REPORT`. `SleepConsolidator` writes slow-band updates in `complex128` via AlphaEdit + Woodbury nullspace projection with atomic rollback. `AutoMitosisConsolidator` spawns routed `complex64 [128, 128]` (`0.125 MiB`) daughter channels at `50%` free nullspace utilization (`56` episodes with `28` anchors), verifying exact `0.0` Step-0 diff on every spawn. |
 | **Formal Proofs & Safety Gates** ([lean/SolisInvariants/](lean/SolisInvariants/README.md), [lean_gate.py](localrsi/verify/lean_gate.py), [sandbox_runner.py](localrsi/verify/sandbox_runner.py), [commit_gate.py](localrsi/verify/commit_gate.py), [active_play.py](localrsi/dream/active_play.py)) | Self-contained Lean `v4.14.0` (zero Mathlib, zero `sorry`/`admit`) verifying unit-sphere preservation, Jeffreys contraction, nullspace mitosis, and cross-domain structural words `W01–W04`. Anti-vacuity is enforced via immutable SHA-256 [SPEC_LOCK.json](lean/SolisInvariants/SPEC_LOCK.json), concrete exact-rational (`SolisRat`) witnesses & counterexamples, `#print axioms` checks, `bwrap --unshare-net` execution, and atomic rollback on any failure. |
 | **Multimodal Short-Hop World Model** ([jepa_bridge.py](localrsi/bus/jepa_bridge.py)) | `1024-D → 512-D` Procrustes JEPA bridge (`weights_only=True` artifact round-trip) with a batched `512-D` latent planner (`6.5169 MiB` total). |
-| **Household Ownership CLI** ([identity.py](localrsi/solis/identity.py)) | Local-first `solis` command (`identify`, `inspect`, `correct`, `export`, `forget`, `rollback`) managing episodic bindings, checkpoints, and vocabulary on disk. |
+| **Household Ownership CLI, Daemon & Sleep Loop** ([identity.py](localrsi/solis/identity.py), [solisd.py](localrsi/daemon/solisd.py), [sleep_runner.py](localrsi/sleep/sleep_runner.py), [demo.py](localrsi/solis/demo.py)) | Local-first `solis` command (`demo`, `daemon`, `sleep --once`, `identify`, `inspect`, `correct`, `export`, `forget`, `rollback`) managing read-only `/dev/shm` polling, atomic bounded inbox queueing, opt-in Unix retrieval socket, unattended verified sleep commits with plain-English changelogs, oblique nullspace forget, and exact rollback. |
 
 ---
 
@@ -69,7 +69,8 @@ All Phase 5 and Phase 5b experiments used **real captured `Qwen4-35B-A3B` activa
 | `K = 64` Cayley unit-sphere max error | **`2.98e-07`** (`< 1e-6`) | `regression_battery` |
 | Lean `v4.14.0` build (`lake build`) | **0 errors, 0 warnings, 0 `sorry`** | [lean/SolisInvariants/](lean/SolisInvariants/README.md) |
 | Regression battery | **7/7 PASS** in `0.1211 s` | `.venv/bin/python -m benchmarks.regression_battery` |
-| Full test suite (`pytest -v tests/`, CPU + CUDA) | **100/100 PASS** in `23.90 s` | `tests/` |
+| Full test suite (`pytest -v tests/`, CPU + CUDA) | **108/108 PASS** in `40.68 s` | `tests/` |
+| Offline 1-command `solis demo` | **PASS** in `0.745 s` (`5.33×` OOD ratio, `2.94e-08` forget rel norm, `0.0` rollback diff) | `.venv/bin/solis demo` |
 | Household 6–8 GB offline readiness verifier | **8/8 gates PASS** | [phase4-household-replication.json](results/experiments/phase4-household-replication.json) |
 
 ### 1. Real `Qwen4-35B-A3B` Phase-Degraded Retrieval (5-Axis Matched-Budget Ablation)
@@ -125,6 +126,13 @@ Receipt: [phase5b-mitosis-capacity.json](results/experiments/phase5b-mitosis-cap
 - **Continual-ARC:** `100.00%` final / `0.00%` forgetting vs matched MLP online SGD `25.00%` final / `100.00%` forgetting ([phase2-continual-arc.json](results/experiments/phase2-continual-arc.json)).
 - **Self-growth & rollback:** Promoted `W01–W04` in `bwrap` + Lean 4; rejected fake Lean word `W99` and adversarial corruptions with `rollback_exact_max_diff = 0.0` ([phase3-growth-gate.json](results/experiments/phase3-growth-gate.json)).
 - **Short-Hop JEPA bridge (`1024-D → 512-D`):** `heldout_cka = 0.999959`, `heldout_cosine = 0.999854`, 3-hop exact planning success `1.0` in `6.5169 MiB` ([phase4-household-replication.json](results/experiments/phase4-household-replication.json)).
+
+### 6. Phase 6 Living Loop — Noisy Multi-Channel Routing, `solisd` & Unattended Sleep
+
+Receipt: [phase6-noisy-routing.json](results/experiments/phase6-noisy-routing.json) (`tap_mode = "replayed_real"`, SHA-256 `165f69f2…f793482`, **`2/4` PASS**; see [SOLIS_PHASE6_REPORT.md](SOLIS_PHASE6_REPORT.md)).
+
+- Under Hopf phase twist (`phase_bias = 1.0, phase_sigma = 0.55`) + Gaussian noise (`0.35`) on real `Qwen4-35B-A3B` Layer-23 episodes (`N = 64, 128, 256`), single-channel `Re(k^H q)` argmax already hit **`100.0%`** routing accuracy (so `NR1`/`NR2` failed honestly; `top2_polyphase` flipped 1 near-duplicate at `N = 256` to `99.6%`). Iterative `SolisCore` `polyphase_n3` refinement boosted mean cosine from **`0.39–0.41` → `0.66–0.69` (`+0.27`)** with **`100.0000%` anchor retention**, **`0.0` Step-0 diff**, **`+0.00 MiB` GPU 0 delta**, and `top2_polyphase` CPU `p50 = 6.93–7.08 ms`.
+- Oblique nullspace projection inside `AutoMitosisConsolidator.forget_episode()` preserves correlated real `Qwen4-35B` siblings to machine precision while deleting the target (`rel_norm ~ 3.5e-07`, `rollback_exact_max_diff = 0.0`).
 
 ---
 
@@ -220,12 +228,23 @@ am.consolidate_sleep()
 ### Household CLI (`solis`)
 
 ```bash
+# 1-command offline end-to-end demo (< 1s)
+solis demo
+
+# Read-only persistent /dev/shm daemon (opt-in Unix retrieval socket)
+solis daemon --shm-name strata_platonic_tap --state-dir .solis_state --read-only
+solis daemon --shm-name strata_platonic_tap --state-dir .solis_state --read-only --retrieval-socket /tmp/solis.sock
+
+# Unattended offline sleep cycle (CommitGate + Lean SPEC_LOCK + Markdown changelog)
+solis sleep --once --state-dir .solis_state
+
+# Household memory ownership controls
 solis --state-dir .solis_state identify
 solis --state-dir .solis_state inspect
 solis --state-dir .solis_state correct --id <memory_id> --value-json new_value.json --reason "updated fact"
 solis --state-dir .solis_state export --out backup.json
 solis --state-dir .solis_state forget <memory_id>
-solis --state-dir .solis_state rollback --checkpoint <checkpoint_name>
+solis --state-dir .solis_state rollback <commit_id>
 ```
 
 ---
@@ -236,7 +255,8 @@ solis --state-dir .solis_state rollback --checkpoint <checkpoint_name>
 |---|---|
 | [localrsi/solis/](localrsi/solis/) | `SolisCore`, `SU(2)`/`SO(3)` Cayley LLG, multi-scale delta-rule holography, opt-in kagome coupling, structural vocabulary (`W01–W04`), `solis` household CLI. |
 | [localrsi/bus/](localrsi/bus/) | Arcuate `/dev/shm` Platonic ring, `float64` Procrustes charts, and Short-Hop JEPA `1024-D → 512-D` world model. |
-| [localrsi/sleep/](localrsi/sleep/) | `SurpriseGate`, `SleepConsolidator` (AlphaEdit + Woodbury), `MitosisManager`, and `AutoMitosisConsolidator`. |
+| [localrsi/daemon/](localrsi/daemon/) | Persistent CPU-only read-only `solisd` daemon, bounded atomic `InboxStore`, and opt-in Unix retrieval socket. |
+| [localrsi/sleep/](localrsi/sleep/) | `SurpriseGate`, `SleepConsolidator` (AlphaEdit + Woodbury), `MitosisManager`, `AutoMitosisConsolidator`, and `SleepRunner`. |
 | [localrsi/verify/](localrsi/verify/) | `LeanGate` (`SPEC_LOCK.json` + `#print axioms`), `bwrap` `SandboxRunner`, and `CommitGate` atomic rollback. |
 | [localrsi/dream/](localrsi/dream/) | `ActivePlayEngine` for structural word discovery & verified promotion. |
 | [lean/SolisInvariants/](lean/SolisInvariants/README.md) | Lean `v4.14.0` formal proofs (`UnitSphere`, `JeffreysContraction`, `StructuralWords`, `NullspaceMitosis`) and immutable `SPEC_LOCK.json`. |
@@ -249,6 +269,7 @@ solis --state-dir .solis_state rollback --checkpoint <checkpoint_name>
 
 - [MISSION.md](MISSION.md) — Founding mission and household commitments (immutable).
 - [SOLIS_PHASE5_LIVE_REPORT.md](SOLIS_PHASE5_LIVE_REPORT.md) — Real `Qwen4-35B-A3B` validation and Phase 5b mitigations.
+- [SOLIS_PHASE6_REPORT.md](SOLIS_PHASE6_REPORT.md) — Phase 6 living loop (noisy routing, `solisd`, unattended sleep, `solis demo`).
 - [solis_core_localrsi_handoff.md](solis_core_localrsi_handoff.md) — Original architectural handoff specification (immutable).
 - [RESEARCH-MASTER-20261224.md](RESEARCH-MASTER-20261224.md) — Full research ledger (immutable).
 

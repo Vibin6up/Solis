@@ -6,6 +6,7 @@ from localrsi.sleep.mitosis import (
     MitosisManager,
     RoutedMitosisChannel,
 )
+from localrsi.sleep.sleep_runner import SleepCycleReceipt, SleepRunner
 from localrsi.sleep.surprise_gate import (
     GateDecision,
     ShockSource,
@@ -26,6 +27,8 @@ __all__ = [
     "RoutedMitosisChannel",
     "ShockSource",
     "SleepConsolidator",
+    "SleepCycleReceipt",
+    "SleepRunner",
     "SurpriseEvent",
     "SurpriseGate",
     "WoodburyImprintStats",
