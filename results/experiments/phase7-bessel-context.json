@@ -1,0 +1,113 @@
+{
+  "phase": "phase7_bessel_and_sod_context_spinor",
+  "data_source": "/home/superman66c/Desktop/6upLabs/Building/Qwen4-LoopD/data/teacher_rollouts_t2_df2.bin",
+  "preregistration_sha256": "ddcee9f9a3f6c7b71b8be54d66de70a66d8b837aea0010a92d53846297e83ec5",
+  "gpu0_delta_mib": 0.0,
+  "bessel_controlled": {
+    "1.0": {
+      "k_final": 6.989297844004726e-82,
+      "abs_rhs": 1.3104933457508861e-82,
+      "upper_bound_cr_half": 0.5
+    },
+    "2.5": {
+      "k_final": 2.986759119604807e-41,
+      "abs_rhs": 2.800086674629506e-42,
+      "upper_bound_cr_half": 1.25
+    },
+    "3.9": {
+      "k_final": 0.0008824200625295013,
+      "abs_rhs": 5.515146326182227e-06,
+      "upper_bound_cr_half": 1.95
+    },
+    "4.0": {
+      "k_final": 0.12716967631196036,
+      "abs_rhs": 6.409613092852456e-05,
+      "upper_bound_cr_half": 2.0
+    },
+    "4.5": {
+      "k_final": 1.021041989493919,
+      "abs_rhs": 4.440892098500626e-16,
+      "upper_bound_cr_half": 2.25
+    },
+    "6.0": {
+      "k_final": 2.172476152879052,
+      "abs_rhs": 8.881784197001252e-16,
+      "upper_bound_cr_half": 3.0
+    },
+    "10.0": {
+      "k_final": 4.384117110314714,
+      "abs_rhs": 1.7763568394002505e-15,
+      "upper_bound_cr_half": 5.0
+    }
+  },
+  "bessel_empirical_automitosis": {
+    "n_channels": 5,
+    "max_off_diag_coherence": 0.46163753781839595,
+    "max_off_diag_k_final": 1.9455007623015237e-12,
+    "pruned_off_diag_fraction": 1.0
+  },
+  "context_spinor_norm_err_k64": 3.5762786865234375e-07,
+  "context_spinor_step_p50_ms": 0.01788,
+  "multiturn_streams": {
+    "stateless_raw": {
+      "turn1_acc": 0.10416666666666667,
+      "turn4_acc": 0.16666666666666666,
+      "turn8_acc": 0.2708333333333333,
+      "mean_turn_acc": 0.1640625
+    },
+    "stateless_solis": {
+      "turn1_acc": 0.14583333333333334,
+      "turn4_acc": 0.4166666666666667,
+      "turn8_acc": 0.4375,
+      "mean_turn_acc": 0.3255208333333333
+    },
+    "so_d_context_spinor": {
+      "turn1_acc": 0.10416666666666667,
+      "turn4_acc": 0.625,
+      "turn8_acc": 0.875,
+      "mean_turn_acc": 0.53125
+    },
+    "so_d_context_plus_solis": {
+      "turn1_acc": 0.14583333333333334,
+      "turn4_acc": 0.875,
+      "turn8_acc": 1.0,
+      "mean_turn_acc": 0.7161458333333334
+    }
+  },
+  "verdict_bessel": "CUT",
+  "verdict_context_spinor": "ADOPT_DEFAULT",
+  "preregistered_predictions": [
+    {
+      "id": "BC1_bessel_prunes_subthreshold",
+      "condition": "All controlled pairs with c*r <= 4.0 auto-prune to K < 1e-3 (and c*r <= 3.9 to K < 1e-4)",
+      "passed": false,
+      "observed": "cr=1.0:K=6.99e-82 | cr=2.5:K=2.99e-41 | cr=3.9:K=8.82e-04 | cr=4.0:K=1.27e-01"
+    },
+    {
+      "id": "BC2_bessel_saturates_superthreshold",
+      "condition": "All controlled pairs with c*r >= 4.5 converge to 0 < K* <= c*r / 2 with ODE residual < 1e-4",
+      "passed": true,
+      "observed": "cr=4.5:K=1.0210(rhs=4.4e-16) | cr=6.0:K=2.1725(rhs=8.9e-16) | cr=10.0:K=4.3841(rhs=1.8e-15)"
+    },
+    {
+      "id": "BC3_rank2_cayley_norm_and_od_cost",
+      "condition": "Rank2CayleyContextSpinor maintains max | ||m_t|| - 1 | < 1e-6 over T=64 steps in fp32 and CPU step p50 < 0.2 ms",
+      "passed": true,
+      "observed": "max_norm_err=3.58e-07 step_p50=0.0179ms"
+    },
+    {
+      "id": "BC4_context_spinor_improves_multiturn_disambiguation",
+      "condition": "On real Qwen4-35B 8-turn streams, so_d_context_spinor beats stateless_raw and so_d_context_plus_solis beats stateless_solis on turn-8 and mean-turn accuracy",
+      "passed": true,
+      "observed": "raw mean=16.4%(t8=27.1%)->ctx=53.1%(t8=87.5%) | solis mean=32.6%(t8=43.8%)->ctx+solis=71.6%(t8=100.0%)"
+    }
+  ],
+  "predictions_passed": [
+    "BC2_bessel_saturates_superthreshold",
+    "BC3_rank2_cayley_norm_and_od_cost",
+    "BC4_context_spinor_improves_multiturn_disambiguation"
+  ],
+  "predictions_failed": [
+    "BC1_bessel_prunes_subthreshold"
+  ]
+}
