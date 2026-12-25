@@ -4,6 +4,11 @@ Copyright 2026 Michael Rainwater
 This product includes software developed as part of LocalRSI
 (see MISSION.md for project founding principles and commitments).
 
+Research informing the cross-model alignment method
+  Vivien Cheng, Jerry Liu, Stuart H. Sul, Yasa Baig, Morris Yau, and
+  Christopher Ré (2026). "Plato's Key: The Shared Geometry of Language Models."
+  arXiv:2612.33762. https://arxiv.org/abs/2612.33762
+
 Scientific framing reference (conceptual parallel only):
   Kozachkov, L., Kastanenka, K. V., & Krotov, D. (2023).
   "Building transformers from neurons and astrocytes."

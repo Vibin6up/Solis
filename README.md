@@ -4,6 +4,10 @@
 
 It is designed to sit **read-only** beside a host LLM over a shared-memory **256-PC (512-byte) Canonical Platonic Mesh** ring buffer (from [Arcuate](https://github.com/Vibin6up/arcuate)), running entirely on CPU with **`+0.00 MiB` GPU VRAM overhead** and `p50 ≈ 0.36 ms` latency at `K = 8` refinement steps.
 
+> **Research credit** — Solis draws on [*Plato's Key: The Shared Geometry of Language Models*](https://arxiv.org/abs/2612.33762) by **Vivien Cheng, Jerry Liu, Stuart H. Sul, Yasa Baig, Morris Yau, and Christopher Ré** (2026).
+>
+> [Stanford Hazy Research article](https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key) · [Authors’ code](https://github.com/HazyResearch/platos-key) · [How Solis uses this research](#scientific-framing--citation)
+
 ---
 
 ## Why Solis Exists
@@ -45,6 +49,8 @@ flowchart LR
 ---
 
 ## Scientific Framing & Citation
+
+In *Plato's Key*, Cheng et al. showed how to map hidden states between frozen language models using orthogonal Procrustes alignment and a single scale factor. [Solis’s alignment code](localrsi/bus/procrustes.py) fits that mapping from paired examples. [Arcuate’s shared-memory interface](localrsi/bus/platonic_shm.py) carries each key as 256 bfloat16 values (512 bytes). Solis then applies its own [key refinement and memory algorithms](localrsi/solis/core.py).
 
 LLG precession/damping, frustrated `3-J` kagome coupling, and delta-rule holographic memory are treated strictly as **testable computational priors** for `LocalRSI`—**never** as literal claims that biological brains run magnetic spin precession.
 
