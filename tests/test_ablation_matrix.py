@@ -32,6 +32,7 @@ def test_ablation_mode_coercion_and_budget_parity() -> None:
     for b in (b_full, b_mlp):
         assert set(b.keys()) == {
             "ablation_mode",
+            "n_phases",
             "memory_bytes",
             "memory_mib",
             "float32_equiv_params",

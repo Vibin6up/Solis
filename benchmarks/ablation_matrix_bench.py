@@ -154,6 +154,20 @@ PREREGISTERED_PREDICTIONS: tuple[dict[str, str], ...] = (
         "condition": "solis_continual >= matched-param mlp_online_sgd and forgetting <= 0.1% and beats frozen/static",
         "rationale": "AlphaEdit+Woodbury sequential writes avoid catastrophic interference that hits online SGD.",
     },
+    {
+        "id": "P_polyphase_ood_variance_exceeds_clean",
+        "axis": "Axis 5d: Polyphase Uncertainty (n_phases=3)",
+        "metric": "cross-phase variance on clean_memories vs dark_queries vs ood_random (K=16)",
+        "condition": "var(clean) < var(dark) < var(ood) and ood/clean >= 2.0 at K=16",
+        "rationale": "Symmetric polyphase perturbation (0, 2pi/3, 4pi/3) contracts on memorized attractors and spreads on OOD inputs.",
+    },
+    {
+        "id": "P_polyphase_n3_matches_n1_k16",
+        "axis": "Axis 5d: Polyphase Uncertainty (n_phases=3)",
+        "metric": "polyphase_n3 vs full_solis (n_phases=1) dark_memory K=16 top-1 & memory_bytes",
+        "condition": "abs(n3_top1 - n1_top1) <= 0.02 and n3_memory_bytes == n1_memory_bytes",
+        "rationale": "Batched polyphase rollout adds zero parameters while preserving dark-memory rescue accuracy.",
+    },
 )
 
 
@@ -216,6 +230,7 @@ def _eval_dark_and_kick_suite(
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     arm_names = (
         "full_solis",
+        "polyphase_n3",
         "no_precession",
         "flat_euclidean_ln",
         "no_damping",
@@ -262,6 +277,7 @@ def _eval_dark_and_kick_suite(
         if not budgets:
             budgets = {
                 "full_solis": core_full.budget_summary(num_steps=16),
+                "polyphase_n3": core_full.budget_summary(num_steps=16, n_phases=3),
                 "no_precession": SolisCore(
                     SolisCoreConfig(platonic_dim=PLATONIC_DIM_256, ablation_mode=AblationMode.NO_PRECESSION)
                 ).budget_summary(num_steps=16),
@@ -276,9 +292,11 @@ def _eval_dark_and_kick_suite(
                 "matched_mlp": core_mlp.budget_summary(num_steps=16),
             }
 
-        def _run_arm(arm: str, q_in: torch.Tensor, steps: int) -> tuple[torch.Tensor, float, float]:
+        def _run_arm(arm: str, q_in: torch.Tensor, steps: int) -> tuple[torch.Tensor, float, float, float]:
             if arm == "full_solis":
                 r = core_full.refine_key(q_in, num_steps=steps, track_lyapunov=True)
+            elif arm == "polyphase_n3":
+                r = core_full.refine_key(q_in, num_steps=steps, track_lyapunov=True, n_phases_override=3)
             elif arm == "no_precession":
                 r = core_full.refine_key(
                     q_in, num_steps=steps, track_lyapunov=True, ablation_override=AblationMode.NO_PRECESSION
@@ -301,13 +319,13 @@ def _eval_dark_and_kick_suite(
                 raise ValueError(arm)
             lam = r.trace.mean_lyapunov if r.trace is not None else 0.0
             nerr = r.trace.overall_max_norm_error if r.trace is not None else 0.0
-            return r.refined_key, lam, nerr
+            return r.refined_key, lam, nerr, r.mean_phase_variance
 
         # Evaluate both forward and reversed order for fairness.
         for order_arms in (arm_names, tuple(reversed(arm_names))):
             for arm in order_arms:
                 for k in k_levels:
-                    pred, lam, nerr = _run_arm(arm, queries, k)
+                    pred, lam, nerr, pvar = _run_arm(arm, queries, k)
                     m = retrieval_metrics(pred, targets)
                     dark_records[arm][k].append(
                         {
@@ -315,12 +333,13 @@ def _eval_dark_and_kick_suite(
                             "mean_cosine": m["mean_cosine"],
                             "mean_lyapunov": lam,
                             "max_norm_error": nerr,
+                            "mean_phase_variance": pvar,
                         }
                     )
                 # Mid-trajectory kick recovery: 8 steps -> external kick -> 8 recovery steps.
-                mid_x, _, _ = _run_arm(arm, queries, 8)
+                mid_x, _, _, _ = _run_arm(arm, queries, 8)
                 kicked_x = _apply_mid_trajectory_kick(mid_x, seed=seed)
-                rec_x, rec_lam, rec_nerr = _run_arm(arm, kicked_x, 8)
+                rec_x, rec_lam, rec_nerr, rec_pvar = _run_arm(arm, kicked_x, 8)
                 mk = retrieval_metrics(rec_x, targets)
                 kick_records[arm].append(
                     {
@@ -328,6 +347,7 @@ def _eval_dark_and_kick_suite(
                         "mean_cosine": mk["mean_cosine"],
                         "mean_lyapunov": rec_lam,
                         "max_norm_error": rec_nerr,
+                        "mean_phase_variance": rec_pvar,
                     }
                 )
 
@@ -341,6 +361,7 @@ def _eval_dark_and_kick_suite(
                 "mean_cosine": float(np.mean([r["mean_cosine"] for r in recs])),
                 "mean_lyapunov": float(np.mean([r["mean_lyapunov"] for r in recs])),
                 "max_norm_error": float(np.max([r["max_norm_error"] for r in recs])),
+                "mean_phase_variance": float(np.mean([r["mean_phase_variance"] for r in recs])),
             }
 
     kick_agg: dict[str, dict[str, float]] = {}
@@ -351,9 +372,57 @@ def _eval_dark_and_kick_suite(
             "mean_cosine": float(np.mean([r["mean_cosine"] for r in recs])),
             "mean_lyapunov": float(np.mean([r["mean_lyapunov"] for r in recs])),
             "max_norm_error": float(np.max([r["max_norm_error"] for r in recs])),
+            "mean_phase_variance": float(np.mean([r["mean_phase_variance"] for r in recs])),
         }
 
     return budgets, dark_agg, kick_agg
+
+
+def _eval_polyphase_uncertainty(
+    seeds: list[int],
+    n_memories: int = 48,
+    device: str = "cpu",
+) -> dict[str, Any]:
+    buckets: dict[str, dict[str, list[float]]] = {
+        "clean_memories": {"k8": [], "k16": [], "k8_lam": [], "k16_lam": []},
+        "dark_queries": {"k8": [], "k16": [], "k8_lam": [], "k16_lam": []},
+        "ood_random": {"k8": [], "k16": [], "k8_lam": [], "k16_lam": []},
+    }
+    for seed in seeds:
+        mem, dark_q, _ = _make_dark_memory_dataset(
+            n_memories=n_memories, dim=PLATONIC_DIM_256, seed=seed, device=device
+        )
+        core = SolisCore(SolisCoreConfig(platonic_dim=PLATONIC_DIM_256, n_phases=3)).to(device)
+        core.imprint_memories(mem, passes=8)
+
+        gen = torch.Generator(device=device).manual_seed(seed + 55555)
+        ood_q = torch.randn(n_memories, PLATONIC_DIM_256, generator=gen, device=device, dtype=torch.float32)
+        ood_q = ood_q / torch.clamp(torch.linalg.vector_norm(ood_q, dim=-1, keepdim=True), min=1e-8) * (
+            PLATONIC_DIM_256 ** 0.5
+        )
+        for name, inp in (("clean_memories", mem), ("dark_queries", dark_q), ("ood_random", ood_q)):
+            r8 = core.refine_key(inp, num_steps=8, track_lyapunov=True)
+            r16 = core.refine_key(inp, num_steps=16, track_lyapunov=True)
+            buckets[name]["k8"].append(r8.mean_phase_variance)
+            buckets[name]["k16"].append(r16.mean_phase_variance)
+            buckets[name]["k8_lam"].append(r8.trace.mean_lyapunov if r8.trace else 0.0)
+            buckets[name]["k16_lam"].append(r16.trace.mean_lyapunov if r16.trace else 0.0)
+
+    summary = {
+        name: {
+            "var_k8": float(np.mean(b["k8"])),
+            "var_k16": float(np.mean(b["k16"])),
+            "lam_k8": float(np.mean(b["k8_lam"])),
+            "lam_k16": float(np.mean(b["k16_lam"])),
+        }
+        for name, b in buckets.items()
+    }
+    clean_k8 = summary["clean_memories"]["var_k8"]
+    clean_k16 = summary["clean_memories"]["var_k16"]
+    summary["ood_to_clean_ratio_k8"] = float(summary["ood_random"]["var_k8"] / max(clean_k8, 1e-12))
+    summary["ood_to_clean_ratio_k16"] = float(summary["ood_random"]["var_k16"] / max(clean_k16, 1e-12))
+    summary["clean_contracts_k8_to_k16"] = bool(clean_k16 < clean_k8)
+    return summary
 
 
 def _eval_ta01_with_mlp(seeds: list[int], n_cases_per_family: int = 6) -> dict[str, Any]:
@@ -536,8 +605,10 @@ def _evaluate_predictions(
     kick: dict[str, dict[str, float]],
     ta01: dict[str, Any],
     arc: dict[str, Any],
+    poly_unc: dict[str, Any],
 ) -> list[dict[str, Any]]:
     f = dark["full_solis"]
+    p3 = dark["polyphase_n3"]
     np_g0 = dark["no_precession"]
     fln = dark["flat_euclidean_ln"]
     nd = dark["no_damping"]
@@ -546,6 +617,7 @@ def _evaluate_predictions(
     mlp = dark["matched_mlp"]
 
     full_bytes = budgets["full_solis"]["memory_bytes"]
+    p3_bytes = budgets["polyphase_n3"]["memory_bytes"]
     mlp_bytes = budgets["matched_mlp"]["memory_bytes"]
     param_gap = abs(full_bytes - mlp_bytes) / max(full_bytes, 1)
 
@@ -616,6 +688,17 @@ def _evaluate_predictions(
             and arc["solis_continual"]["final_accuracy"] > arc["static_checklist"]["final_accuracy"],
             f"final solis={arc['solis_continual']['final_accuracy']:.4f} (fgt={arc['solis_continual']['mean_forgetting']:.4f}) vs mlp={arc['mlp_online_sgd']['final_accuracy']:.4f} (fgt={arc['mlp_online_sgd']['mean_forgetting']:.4f})",
         ),
+        "P_polyphase_ood_variance_exceeds_clean": (
+            poly_unc["clean_memories"]["var_k16"]
+            < poly_unc["dark_queries"]["var_k16"]
+            < poly_unc["ood_random"]["var_k16"]
+            and poly_unc["ood_to_clean_ratio_k16"] >= 2.0,
+            f"var_k16 clean={poly_unc['clean_memories']['var_k16']:.4f} dark={poly_unc['dark_queries']['var_k16']:.4f} ood={poly_unc['ood_random']['var_k16']:.4f} (ratio={poly_unc['ood_to_clean_ratio_k16']:.2f}x)",
+        ),
+        "P_polyphase_n3_matches_n1_k16": (
+            abs(p3["k16"]["top1"] - f["k16"]["top1"]) <= 0.02 and p3_bytes == full_bytes,
+            f"n3 top1={p3['k16']['top1']:.4f} vs n1 top1={f['k16']['top1']:.4f}, mem_diff={p3_bytes - full_bytes} B",
+        ),
     }
 
     outcomes: list[dict[str, Any]] = []
@@ -643,9 +726,10 @@ def run_ablation_matrix(
     budgets, dark_agg, kick_agg = _eval_dark_and_kick_suite(
         seeds=seed_list, n_memories=n_memories, device=device
     )
+    poly_unc = _eval_polyphase_uncertainty(seeds=seed_list, n_memories=n_memories, device=device)
     ta01_res = _eval_ta01_with_mlp(seeds=seed_list)
     arc_res = _eval_continual_arc_with_mlp(seeds=seed_list)
-    outcomes = _evaluate_predictions(budgets, dark_agg, kick_agg, ta01_res, arc_res)
+    outcomes = _evaluate_predictions(budgets, dark_agg, kick_agg, ta01_res, arc_res, poly_unc)
 
     passed = [o["id"] for o in outcomes if o["passed"]]
     failed = [o["id"] for o in outcomes if not o["passed"]]
@@ -661,6 +745,7 @@ def run_ablation_matrix(
         "budgets": budgets,
         "dark_memory_extrapolation": dark_agg,
         "kick_recovery": kick_agg,
+        "polyphase_uncertainty": poly_unc,
         "ta01_transfer": ta01_res,
         "continual_arc": arc_res,
         "preregistered_predictions": outcomes,
@@ -697,6 +782,15 @@ def main() -> int:
     print("\nKick / Noise Recovery (K=8 + kick + K=8):")
     for arm, k in report["kick_recovery"].items():
         print(f"  {arm:20s} top1={k['top1']*100:6.2f}% cos={k['mean_cosine']:7.4f}")
+    pu = report["polyphase_uncertainty"]
+    print("\nPolyphase Uncertainty (n_phases=3 at 0, 2pi/3, 4pi/3):")
+    for bucket in ("clean_memories", "dark_queries", "ood_random"):
+        b = pu[bucket]
+        print(f"  {bucket:16s} var_k8={b['var_k8']:.4f} var_k16={b['var_k16']:.4f} lam_k16={b['lam_k16']:.3e}")
+    print(
+        f"  ood/clean ratio: k8={pu['ood_to_clean_ratio_k8']:.2f}x "
+        f"k16={pu['ood_to_clean_ratio_k16']:.2f}x | clean_contracts={pu['clean_contracts_k8_to_k16']}"
+    )
     print("\nTA01 Transfer (vs matched-param MLP):")
     for arm, acc in report["ta01_transfer"]["accuracy"].items():
         ret_s = ""
