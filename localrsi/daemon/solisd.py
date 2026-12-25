@@ -33,7 +33,17 @@ from localrsi import PLATONIC_DIM_256
 from localrsi.bus.platonic_shm import PLATONIC_TAP_MAGIC, PlatonicShmBus
 from localrsi.sleep.surprise_gate import ShockSource
 from localrsi.solis.bessel_context import Rank2CayleyContextSpinor
+from localrsi.solis.coherence_ingest import text_to_unit_vec
 from localrsi.solis.identity import HouseholdMemoryStore
+from localrsi.solis.state_lock import (
+    DaemonInstanceLock,
+    atomic_write_text,
+    chmod_private,
+    ensure_state_dir,
+    peer_uid,
+    state_lock,
+    validate_socket_path_for_bind,
+)
 
 
 def _utc_now() -> str:
@@ -56,8 +66,7 @@ class InboxStore:
         dim: int = PLATONIC_DIM_256,
         max_items: int = 1024,
     ) -> None:
-        self.state_dir = Path(state_dir)
-        self.state_dir.mkdir(parents=True, exist_ok=True)
+        self.state_dir = ensure_state_dir(state_dir)
         self.dim = int(dim)
         self.max_items = int(max_items)
         self.jsonl_path = self.state_dir / "inbox.jsonl"
@@ -96,10 +105,12 @@ class InboxStore:
                 updated["vec_dim"] = self.dim
                 new_entries.append(updated)
                 offset += len(kb) + len(vb)
+        chmod_private(vec_tmp, 0o600)
         os.replace(vec_tmp, self.vec_path)
 
         content = "".join(json.dumps(e, sort_keys=True) + "\n" for e in new_entries)
         jsonl_tmp.write_text(content, encoding="utf-8")
+        chmod_private(jsonl_tmp, 0o600)
         os.replace(jsonl_tmp, self.jsonl_path)
 
     def _load_vec_pair_unlocked(self, meta: dict[str, Any]) -> tuple[np.ndarray, np.ndarray]:
@@ -149,7 +160,7 @@ class InboxStore:
             "metadata": dict(metadata or {}),
         }
 
-        with self._lock:
+        with state_lock(self.state_dir, exclusive=True), self._lock:
             existing = self._read_entries_unlocked()
             if len(existing) + 1 > self.max_items and self.vec_path.is_file():
                 keep_n = max(0, self.max_items - 1)
@@ -162,7 +173,9 @@ class InboxStore:
                 return meta
 
             offset = self.vec_path.stat().st_size if self.vec_path.is_file() else 0
-            with self.vec_path.open("ab") as vf:
+            fd = os.open(str(self.vec_path), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+            chmod_private(self.vec_path, 0o600)
+            with os.fdopen(fd, "ab") as vf:
                 vf.write(np.ascontiguousarray(k_np, dtype="<f4").tobytes())
                 vf.write(np.ascontiguousarray(v_np, dtype="<f4").tobytes())
                 vf.flush()
@@ -170,17 +183,16 @@ class InboxStore:
 
             entries = list(existing)
             entries.append(meta)
-            jsonl_tmp = self.jsonl_path.with_suffix(".jsonl.tmp")
-            jsonl_tmp.write_text(
+            atomic_write_text(
+                self.jsonl_path,
                 "".join(json.dumps(e, sort_keys=True) + "\n" for e in entries),
-                encoding="utf-8",
+                mode=0o600,
             )
-            os.replace(jsonl_tmp, self.jsonl_path)
             return meta
 
     def read_pending(self) -> list[dict[str, Any]]:
         """Return all pending episodes with decoded ``float32`` ``key`` and ``target`` tensors."""
-        with self._lock:
+        with state_lock(self.state_dir, exclusive=False), self._lock:
             entries = self._read_entries_unlocked()
             if not entries or not self.vec_path.is_file():
                 return []
@@ -200,7 +212,7 @@ class InboxStore:
         """Atomically remove drained ``episode_ids`` and compact vector storage."""
         if not episode_ids:
             return 0
-        with self._lock:
+        with state_lock(self.state_dir, exclusive=True), self._lock:
             entries = self._read_entries_unlocked()
             if not entries:
                 return 0
@@ -224,7 +236,7 @@ class InboxStore:
             return removed
 
     def count(self) -> int:
-        with self._lock:
+        with state_lock(self.state_dir, exclusive=False), self._lock:
             return len(self._read_entries_unlocked())
 
 
@@ -273,6 +285,8 @@ class SolisDaemon:
         self.status_path = config.state_dir / "solisd_status.json"
         self._stop_event = threading.Event()
         self._state_lock = threading.Lock()
+        self._daemon_lock = DaemonInstanceLock(config.state_dir)
+        self._ledger_stamp: tuple[int, int, int] | None = self._current_ledger_stamp()
         self._bus: PlatonicShmBus | None = None
         self._last_write_seq: int = 0
         self._last_barge_epoch: int | None = None
@@ -448,29 +462,92 @@ class SolisDaemon:
         self.stats["gpu0_delta_mib"] = round(_gpu0_used_mib() - self._gpu0_start_mib, 4)
         return processed
 
+    def _current_ledger_stamp(self) -> tuple[int, int, int] | None:
+        try:
+            st = os.stat(self.store.ledger_path)
+        except FileNotFoundError:
+            return None
+        return (int(st.st_ino), int(st.st_ctime_ns), int(st.st_size))
+
+    def _reload_ledger_if_changed_unlocked(self) -> bool:
+        """Hot-reload store when ``ledger.json`` changes or disappears on disk.
+
+        Caller must hold ``state_lock(exclusive=False)`` and ``self._state_lock``.
+        """
+        stamp = self._current_ledger_stamp()
+        if stamp == self._ledger_stamp:
+            return False
+        if stamp is None:
+            self.store.records = {}
+            self.store.checkpoints = []
+            self.store.auto_mitosis = None
+            with torch.no_grad():
+                self.store.core.holographic.field.zero_()
+            self.store.core._invalidate_cpu_cache()
+            self._ledger_stamp = None
+            return True
+        self.store.load()
+        self.store.core.to("cpu")
+        self._ledger_stamp = stamp
+        return True
+
     def _handle_socket_request(self, req: dict[str, Any]) -> dict[str, Any]:
         op = str(req.get("op", "status"))
-        if op == "status":
-            with self._state_lock:
-                snap = dict(self.stats)
-                snap["memory_count"] = sum(
-                    1 for r in self.store.records.values() if r.status == "active"
-                )
-                snap["inbox_count"] = self.inbox.count()
-            return {"ok": True, "status": snap}
+        if op not in {"status", "query"}:
+            return {"ok": False, "error": f"unknown op {op!r}"}
 
-        if op == "query":
+        try:
+            lock_cm = state_lock(self.config.state_dir, exclusive=False, nonblocking=True)
+            lock_cm.__enter__()
+        except BlockingIOError:
+            return {"ok": False, "busy": True, "error": "state_locked"}
+
+        try:
+            if op == "status":
+                with self._state_lock:
+                    self._reload_ledger_if_changed_unlocked()
+                    snap = dict(self.stats)
+                    snap["memory_count"] = sum(
+                        1 for r in self.store.records.values() if r.status == "active"
+                    )
+                    snap["inbox_count"] = self.inbox.count()
+                return {"ok": True, "status": snap}
+
             raw_vec = req.get("vector")
-            if not isinstance(raw_vec, list) or len(raw_vec) != self.store.core.platonic_dim:
+            raw_text = req.get("text")
+            dim = self.store.core.platonic_dim
+            if raw_vec is not None:
+                if not isinstance(raw_vec, list) or len(raw_vec) != dim:
+                    return {
+                        "ok": False,
+                        "error": f"vector must be a list of {dim} floats",
+                    }
+                try:
+                    q_t = torch.tensor(raw_vec, dtype=torch.float32, device="cpu")
+                except (TypeError, ValueError):
+                    return {"ok": False, "error": "vector must contain numeric values"}
+                if not torch.isfinite(q_t).all():
+                    return {"ok": False, "error": "vector must contain only finite numbers"}
+            elif raw_text is not None:
+                if not isinstance(raw_text, str) or not raw_text.strip():
+                    return {"ok": False, "error": "text must be a non-empty string"}
+                vec_np = text_to_unit_vec(raw_text, dim=dim)
+                q_t = torch.from_numpy(vec_np).to(dtype=torch.float32, device="cpu") * (
+                    float(dim) ** 0.5
+                )
+            else:
                 return {
                     "ok": False,
-                    "error": f"vector must be a list of {self.store.core.platonic_dim} floats",
+                    "error": f"query requires either 'vector' ({dim} floats) or non-empty 'text'",
                 }
+
             top_k = max(1, int(req.get("top_k", 5)))
             num_steps = int(req.get("num_steps", self.config.num_steps))
             use_ctx = bool(req.get("use_context", False))
-            q_t = torch.tensor(raw_vec, dtype=torch.float32, device="cpu")
+            domain_filter = req.get("domain")
+
             with self._state_lock:
+                self._reload_ledger_if_changed_unlocked()
                 if use_ctx and self.context_spinor is not None and self.context_spinor.initialized:
                     q_t = self.context_spinor.disambiguate_cue(
                         q_t, context_blend=self.config.context_blend
@@ -482,6 +559,9 @@ class SolisDaemon:
                     n_phases_override=self.config.n_phases,
                 )
                 active_recs = [r for r in self.store.records.values() if r.status == "active"]
+                if domain_filter is not None:
+                    domain_str = str(domain_filter)
+                    active_recs = [r for r in active_recs if r.domain == domain_str]
                 matches: list[dict[str, Any]] = []
                 if active_recs:
                     mat = torch.tensor([r.key for r in active_recs], dtype=torch.float32)
@@ -509,11 +589,12 @@ class SolisDaemon:
                 "latency_ms": float(res.latency_ms),
                 "refined_vector": res.refined_key.tolist(),
             }
-
-        return {"ok": False, "error": f"unknown op {op!r}"}
+        finally:
+            lock_cm.__exit__(None, None, None)
 
     def _serve_socket(self) -> None:
         assert self._sock is not None
+        my_uid = os.geteuid()
         while not self._stop_event.is_set():
             try:
                 conn, _ = self._sock.accept()
@@ -522,6 +603,9 @@ class SolisDaemon:
             except OSError:
                 break
             with conn:
+                uid = peer_uid(conn)
+                if uid is not None and uid != my_uid:
+                    continue
                 conn.settimeout(2.0)
                 buf = b""
                 while b"\n" not in buf and len(buf) < 4 * 1024 * 1024:
@@ -549,13 +633,16 @@ class SolisDaemon:
         if self.config.retrieval_socket is None:
             return
         sock_path = self.config.retrieval_socket
-        sock_path.parent.mkdir(parents=True, exist_ok=True)
-        if sock_path.exists():
-            sock_path.unlink()
+        validate_socket_path_for_bind(sock_path)
         srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        srv.bind(str(sock_path))
-        srv.listen(8)
-        srv.settimeout(0.1)
+        try:
+            srv.bind(str(sock_path))
+            os.chmod(sock_path, 0o600)
+            srv.listen(8)
+            srv.settimeout(0.1)
+        except BaseException:
+            srv.close()
+            raise
         self._sock = srv
         self._sock_thread = threading.Thread(target=self._serve_socket, daemon=True)
         self._sock_thread.start()
@@ -577,11 +664,13 @@ class SolisDaemon:
                 pass
 
     def write_status(self) -> None:
-        tmp = self.status_path.with_suffix(".json.tmp")
         payload = dict(self.stats)
         payload["inbox_count"] = self.inbox.count()
-        tmp.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        os.replace(tmp, self.status_path)
+        atomic_write_text(
+            self.status_path,
+            json.dumps(payload, indent=2, sort_keys=True) + "\n",
+            mode=0o600,
+        )
 
     def run(self, install_signals: bool = True) -> dict[str, Any]:
         """Run the polling loop until stop requested or ``max_frames`` reached."""
@@ -592,9 +681,10 @@ class SolisDaemon:
             signal.signal(signal.SIGTERM, _on_signal)
             signal.signal(signal.SIGINT, _on_signal)
 
-        self._start_socket_server()
-        self.write_status()
+        self._daemon_lock.acquire()
         try:
+            self._start_socket_server()
+            self.write_status()
             while not self._stop_event.is_set():
                 if self._bus is None:
                     if not self._try_connect():
@@ -609,6 +699,7 @@ class SolisDaemon:
             self._stop_socket_server()
             self._close_bus()
             self.write_status()
+            self._daemon_lock.release()
         return dict(self.stats)
 
 

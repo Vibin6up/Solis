@@ -35,6 +35,12 @@ from torch import Tensor
 from localrsi.sleep.mitosis import AutoMitosisConsolidator
 from localrsi.sleep.surprise_gate import ShockSource, SurpriseEvent, SurpriseGate
 from localrsi.solis.identity import HouseholdMemoryStore, MemoryRecord
+from localrsi.solis.state_lock import (
+    atomic_write_text,
+    chmod_private,
+    ensure_state_dir,
+    state_lock,
+)
 from localrsi.verify.lean_gate import LeanGate
 
 
@@ -216,17 +222,23 @@ class SleepRunner:
         pack_mode: str = "isometric",
         lean_gate: LeanGate | None = None,
     ) -> None:
-        self.state_dir = Path(state_dir)
+        self.state_dir = ensure_state_dir(state_dir)
         self.batch_size = int(batch_size)
         self.utilization_threshold = float(utilization_threshold)
         self.min_anchor_retention = float(min_anchor_retention)
         self.run_active_play = bool(run_active_play)
         self.pack_mode = str(pack_mode)
         self.lean_gate = lean_gate if lean_gate is not None else LeanGate()
-        self.logs_dir = self.state_dir / "sleep_logs"
-        self.logs_dir.mkdir(parents=True, exist_ok=True)
+        self.logs_dir = ensure_state_dir(self.state_dir / "sleep_logs")
 
     def run_once(
+        self,
+        corrupt_hook: Callable[[AutoMitosisConsolidator, HouseholdMemoryStore], None] | None = None,
+    ) -> SleepCycleReceipt:
+        with state_lock(self.state_dir, exclusive=True):
+            return self._run_once_locked(corrupt_hook=corrupt_hook)
+
+    def _run_once_locked(
         self,
         corrupt_hook: Callable[[AutoMitosisConsolidator, HouseholdMemoryStore], None] | None = None,
     ) -> SleepCycleReceipt:
@@ -242,20 +254,27 @@ class SleepRunner:
         commit_id = f"sleep-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:6]}"
 
         # Snapshot pre-sleep state to disk (exact commit_id rollback target)
-        ckpt_dir = store.ckpt_dir / commit_id
-        ckpt_dir.mkdir(parents=True, exist_ok=True)
+        ckpt_dir = ensure_state_dir(store.ckpt_dir / commit_id)
         store_ckpt_payload = {
             "identity": store.identify(),
             "records": {mid: rec.to_dict() for mid, rec in sorted(store.records.items())},
         }
-        (ckpt_dir / "ledger.json").write_text(
-            json.dumps(store_ckpt_payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        atomic_write_text(
+            ckpt_dir / "ledger.json",
+            json.dumps(store_ckpt_payload, indent=2, sort_keys=True) + "\n",
+            mode=0o600,
         )
-        store.vocabulary.save_json(ckpt_dir / "vocabulary.json")
+        atomic_write_text(
+            ckpt_dir / "vocabulary.json",
+            json.dumps(store.vocabulary.to_dict(), indent=2, sort_keys=True) + "\n",
+            mode=0o600,
+        )
         torch.save(pre_field_snap.cpu(), ckpt_dir / "solis_field.pt")
+        chmod_private(ckpt_dir / "solis_field.pt", 0o600)
         had_mitosis_file = store.mitosis_path.is_file()
         if had_mitosis_file:
             shutil.copy2(store.mitosis_path, ckpt_dir / "mitosis_channels.pt")
+            chmod_private(ckpt_dir / "mitosis_channels.pt", 0o600)
 
         # Initialize or reuse AutoMitosisConsolidator on store.core
         if store.auto_mitosis is None:
@@ -362,8 +381,8 @@ class SleepRunner:
             js_path = self.logs_dir / f"{commit_id}.json"
             receipt.changelog_md_path = str(md_path)
             receipt.changelog_json_path = str(js_path)
-            md_path.write_text(_render_changelog_md(self.state_dir, receipt, []), encoding="utf-8")
-            js_path.write_text(json.dumps(receipt.to_dict(), indent=2) + "\n", encoding="utf-8")
+            atomic_write_text(md_path, _render_changelog_md(self.state_dir, receipt, []), mode=0o600)
+            atomic_write_text(js_path, json.dumps(receipt.to_dict(), indent=2) + "\n", mode=0o600)
             return receipt
 
         # Stage 2: Consolidate admitted episodes in batches via AutoMitosisConsolidator
@@ -527,10 +546,10 @@ class SleepRunner:
         js_path = self.logs_dir / f"{commit_id}.json"
         receipt.changelog_md_path = str(md_path)
         receipt.changelog_json_path = str(js_path)
-        md_path.write_text(
-            _render_changelog_md(self.state_dir, receipt, consolidated_ids), encoding="utf-8"
+        atomic_write_text(
+            md_path, _render_changelog_md(self.state_dir, receipt, consolidated_ids), mode=0o600
         )
-        js_path.write_text(json.dumps(receipt.to_dict(), indent=2) + "\n", encoding="utf-8")
+        atomic_write_text(js_path, json.dumps(receipt.to_dict(), indent=2) + "\n", mode=0o600)
         return receipt
 
 

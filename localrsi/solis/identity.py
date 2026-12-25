@@ -11,8 +11,10 @@ import argparse
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import sys
+import threading
 from typing import Any
 import uuid
 
@@ -21,7 +23,27 @@ from torch import Tensor
 
 from localrsi import HARDWARE_PROFILE, SOLIS_IDENTITY, __version__
 from localrsi.solis.core import SolisCore, SolisCoreConfig
+from localrsi.solis.state_lock import (
+    atomic_write_text,
+    chmod_private,
+    ensure_state_dir,
+    state_lock,
+)
 from localrsi.solis.vocabulary import StructuralVocabulary
+
+
+def _atomic_save_torch(obj: Any, path: Path, mode: int = 0o600) -> None:
+    tmp = path.parent / f".{path.name}.tmp.{os.getpid()}.{threading.get_ident()}"
+    try:
+        torch.save(obj, tmp)
+        chmod_private(tmp, mode)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
 
 
 def _utc_now() -> str:
@@ -82,10 +104,8 @@ class HouseholdMemoryStore:
         core: SolisCore | None = None,
         vocabulary: StructuralVocabulary | None = None,
     ) -> None:
-        self.state_dir = Path(state_dir)
-        self.state_dir.mkdir(parents=True, exist_ok=True)
-        self.ckpt_dir = self.state_dir / "checkpoints"
-        self.ckpt_dir.mkdir(parents=True, exist_ok=True)
+        self.state_dir = ensure_state_dir(state_dir)
+        self.ckpt_dir = ensure_state_dir(self.state_dir / "checkpoints")
         self.ledger_path = self.state_dir / "ledger.json"
         self.vocab_path = self.state_dir / "vocabulary.json"
         self.field_path = self.state_dir / "solis_field.pt"
@@ -117,96 +137,145 @@ class HouseholdMemoryStore:
         return float(torch.linalg.vector_norm(recalled).item())
 
     def save(self) -> None:
-        payload = {
-            "identity": SOLIS_IDENTITY,
-            "version": __version__,
-            "checkpoints": list(self.checkpoints),
-            "records": {mid: rec.to_dict() for mid, rec in sorted(self.records.items())},
-        }
-        self.ledger_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        self.vocabulary.save_json(self.vocab_path)
-        torch.save(self.core.holographic.field.detach().cpu(), self.field_path)
-        if self.auto_mitosis is not None:
-            torch.save(self.auto_mitosis.state_dict(), self.mitosis_path)
+        with state_lock(self.state_dir, exclusive=True):
+            payload = {
+                "identity": SOLIS_IDENTITY,
+                "version": __version__,
+                "checkpoints": list(self.checkpoints),
+                "records": {mid: rec.to_dict() for mid, rec in sorted(self.records.items())},
+            }
+            # Commit sibling files first so ledger.json stamp updates only after
+            # all referenced artifacts are completely replaced on disk.
+            atomic_write_text(
+                self.vocab_path,
+                json.dumps(self.vocabulary.to_dict(), indent=2, sort_keys=True) + "\n",
+                mode=0o600,
+            )
+            _atomic_save_torch(self.core.holographic.field.detach().cpu(), self.field_path, mode=0o600)
+            if self.auto_mitosis is not None:
+                _atomic_save_torch(self.auto_mitosis.state_dict(), self.mitosis_path, mode=0o600)
+            elif self.mitosis_path.is_file():
+                try:
+                    self.mitosis_path.unlink()
+                except FileNotFoundError:
+                    pass
+            atomic_write_text(
+                self.ledger_path,
+                json.dumps(payload, indent=2, sort_keys=True) + "\n",
+                mode=0o600,
+            )
 
     def load(self) -> None:
-        if self.ledger_path.is_file():
-            data = json.loads(self.ledger_path.read_text(encoding="utf-8"))
-            self.checkpoints = list(data.get("checkpoints", []))
-            self.records = {
-                mid: MemoryRecord.from_dict(rdata)
-                for mid, rdata in data.get("records", {}).items()
-            }
-        if self.vocab_path.is_file():
-            self.vocabulary = StructuralVocabulary.load_json(self.vocab_path)
-        if self.field_path.is_file():
-            saved_field = torch.load(self.field_path, map_location=self.core.holographic.field.device, weights_only=True)
-            with torch.no_grad():
-                self.core.holographic.field.copy_(saved_field)
-            self.core._invalidate_cpu_cache()
-        if self.mitosis_path.is_file():
-            from localrsi.sleep.mitosis import AutoMitosisConsolidator
+        with state_lock(self.state_dir, exclusive=False):
+            if self.ledger_path.is_file():
+                data = json.loads(self.ledger_path.read_text(encoding="utf-8"))
+                self.checkpoints = list(data.get("checkpoints", []))
+                self.records = {
+                    mid: MemoryRecord.from_dict(rdata)
+                    for mid, rdata in data.get("records", {}).items()
+                }
+            else:
+                self.checkpoints = []
+                self.records = {}
+            if self.vocab_path.is_file():
+                self.vocabulary = StructuralVocabulary.load_json(self.vocab_path)
+            else:
+                self.vocabulary = StructuralVocabulary()
+            if self.field_path.is_file():
+                saved_field = torch.load(
+                    self.field_path,
+                    map_location=self.core.holographic.field.device,
+                    weights_only=True,
+                )
+                with torch.no_grad():
+                    self.core.holographic.field.copy_(saved_field)
+                self.core._invalidate_cpu_cache()
+            elif not self.ledger_path.is_file():
+                with torch.no_grad():
+                    self.core.holographic.field.zero_()
+                self.core._invalidate_cpu_cache()
+            if self.mitosis_path.is_file():
+                from localrsi.sleep.mitosis import AutoMitosisConsolidator
 
-            m_state = torch.load(self.mitosis_path, map_location="cpu", weights_only=True)
-            am = AutoMitosisConsolidator(core=self.core)
-            am.load_state_dict(m_state)
-            self.auto_mitosis = am
+                m_state = torch.load(self.mitosis_path, map_location="cpu", weights_only=True)
+                am = AutoMitosisConsolidator(core=self.core)
+                am.load_state_dict(m_state)
+                self.auto_mitosis = am
+            else:
+                self.auto_mitosis = None
 
     def checkpoint(self, tag: str = "") -> str:
-        ckpt_id = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:6]}"
-        if tag:
-            safe_tag = "".join(c for c in tag if c.isalnum() or c in "-_")[:24]
-            if safe_tag:
-                ckpt_id = f"{ckpt_id}-{safe_tag}"
-        target = self.ckpt_dir / ckpt_id
-        target.mkdir(parents=True, exist_ok=True)
-        payload = {
-            "identity": SOLIS_IDENTITY,
-            "version": __version__,
-            "records": {mid: rec.to_dict() for mid, rec in sorted(self.records.items())},
-        }
-        (target / "ledger.json").write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        self.vocabulary.save_json(target / "vocabulary.json")
-        torch.save(self.core.holographic.field.detach().cpu(), target / "solis_field.pt")
-        if self.auto_mitosis is not None:
-            torch.save(self.auto_mitosis.state_dict(), target / "mitosis_channels.pt")
-        self.checkpoints.append(ckpt_id)
-        return ckpt_id
+        with state_lock(self.state_dir, exclusive=True):
+            ckpt_id = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:6]}"
+            if tag:
+                safe_tag = "".join(c for c in tag if c.isalnum() or c in "-_")[:24]
+                if safe_tag:
+                    ckpt_id = f"{ckpt_id}-{safe_tag}"
+            target = ensure_state_dir(self.ckpt_dir / ckpt_id)
+            payload = {
+                "identity": SOLIS_IDENTITY,
+                "version": __version__,
+                "records": {mid: rec.to_dict() for mid, rec in sorted(self.records.items())},
+            }
+            atomic_write_text(
+                target / "ledger.json",
+                json.dumps(payload, indent=2, sort_keys=True) + "\n",
+                mode=0o600,
+            )
+            atomic_write_text(
+                target / "vocabulary.json",
+                json.dumps(self.vocabulary.to_dict(), indent=2, sort_keys=True) + "\n",
+                mode=0o600,
+            )
+            _atomic_save_torch(
+                self.core.holographic.field.detach().cpu(),
+                target / "solis_field.pt",
+                mode=0o600,
+            )
+            if self.auto_mitosis is not None:
+                _atomic_save_torch(
+                    self.auto_mitosis.state_dict(),
+                    target / "mitosis_channels.pt",
+                    mode=0o600,
+                )
+            self.checkpoints.append(ckpt_id)
+            return ckpt_id
 
     def rollback(self, checkpoint_id: str | None = None) -> str:
-        if not self.checkpoints:
-            raise ValueError("No checkpoints available to roll back to.")
-        target_id = self.checkpoints[-1] if checkpoint_id is None else checkpoint_id
-        target = self.ckpt_dir / target_id
-        if not target.is_dir():
-            raise FileNotFoundError(f"Checkpoint {target_id!r} not found at {target}.")
-        data = json.loads((target / "ledger.json").read_text(encoding="utf-8"))
-        self.records = {
-            mid: MemoryRecord.from_dict(rdata) for mid, rdata in data.get("records", {}).items()
-        }
-        self.vocabulary = StructuralVocabulary.load_json(target / "vocabulary.json")
-        saved_field = torch.load(
-            target / "solis_field.pt",
-            map_location=self.core.holographic.field.device,
-            weights_only=True,
-        )
-        with torch.no_grad():
-            self.core.holographic.field.copy_(saved_field)
-        ckpt_mitosis = target / "mitosis_channels.pt"
-        if ckpt_mitosis.is_file():
-            from localrsi.sleep.mitosis import AutoMitosisConsolidator
+        with state_lock(self.state_dir, exclusive=True):
+            if not self.checkpoints:
+                raise ValueError("No checkpoints available to roll back to.")
+            target_id = self.checkpoints[-1] if checkpoint_id is None else checkpoint_id
+            target = self.ckpt_dir / target_id
+            if not target.is_dir():
+                raise FileNotFoundError(f"Checkpoint {target_id!r} not found at {target}.")
+            data = json.loads((target / "ledger.json").read_text(encoding="utf-8"))
+            self.records = {
+                mid: MemoryRecord.from_dict(rdata) for mid, rdata in data.get("records", {}).items()
+            }
+            self.vocabulary = StructuralVocabulary.load_json(target / "vocabulary.json")
+            saved_field = torch.load(
+                target / "solis_field.pt",
+                map_location=self.core.holographic.field.device,
+                weights_only=True,
+            )
+            with torch.no_grad():
+                self.core.holographic.field.copy_(saved_field)
+            ckpt_mitosis = target / "mitosis_channels.pt"
+            if ckpt_mitosis.is_file():
+                from localrsi.sleep.mitosis import AutoMitosisConsolidator
 
-            m_state = torch.load(ckpt_mitosis, map_location="cpu", weights_only=True)
-            am = AutoMitosisConsolidator(core=self.core)
-            am.load_state_dict(m_state)
-            self.auto_mitosis = am
-        else:
-            self.auto_mitosis = None
-            if self.mitosis_path.is_file():
-                self.mitosis_path.unlink()
-        self.core._invalidate_cpu_cache()
-        self.save()
-        return target_id
+                m_state = torch.load(ckpt_mitosis, map_location="cpu", weights_only=True)
+                am = AutoMitosisConsolidator(core=self.core)
+                am.load_state_dict(m_state)
+                self.auto_mitosis = am
+            else:
+                self.auto_mitosis = None
+                if self.mitosis_path.is_file():
+                    self.mitosis_path.unlink()
+            self.core._invalidate_cpu_cache()
+            self.save()
+            return target_id
 
     def _write_exact_binding(self, z_k: Tensor, z_v: Tensor) -> None:
         """Write an exact ``eta=1.0`` owner binding across all holographic bands."""
@@ -227,38 +296,39 @@ class HouseholdMemoryStore:
         domain: str = "general",
         source: str = "user",
     ) -> MemoryRecord:
-        if memory_id in self.records and self.records[memory_id].status == "active":
-            raise ValueError(f"Memory {memory_id!r} already exists; use correct() to update it.")
-        k_t = (key if isinstance(key, Tensor) else torch.tensor(key, dtype=torch.float32)).detach().cpu().to(torch.float32).reshape(-1)
-        v_t = (
-            k_t.clone()
-            if value is None
-            else (value if isinstance(value, Tensor) else torch.tensor(value, dtype=torch.float32)).detach().cpu().to(torch.float32).reshape(-1)
-        )
-        if k_t.numel() != self.core.platonic_dim or v_t.numel() != self.core.platonic_dim:
-            raise ValueError(f"Keys and values must have length {self.core.platonic_dim}.")
+        with state_lock(self.state_dir, exclusive=True):
+            if memory_id in self.records and self.records[memory_id].status == "active":
+                raise ValueError(f"Memory {memory_id!r} already exists; use correct() to update it.")
+            k_t = (key if isinstance(key, Tensor) else torch.tensor(key, dtype=torch.float32)).detach().cpu().to(torch.float32).reshape(-1)
+            v_t = (
+                k_t.clone()
+                if value is None
+                else (value if isinstance(value, Tensor) else torch.tensor(value, dtype=torch.float32)).detach().cpu().to(torch.float32).reshape(-1)
+            )
+            if k_t.numel() != self.core.platonic_dim or v_t.numel() != self.core.platonic_dim:
+                raise ValueError(f"Keys and values must have length {self.core.platonic_dim}.")
 
-        self.checkpoint(tag=f"pre-add-{memory_id}")
-        z_k = self._to_unit_complex(k_t)
-        z_v = self._to_unit_complex(v_t)
-        self._write_exact_binding(z_k, z_v)
+            self.checkpoint(tag=f"pre-add-{memory_id}")
+            z_k = self._to_unit_complex(k_t)
+            z_v = self._to_unit_complex(v_t)
+            self._write_exact_binding(z_k, z_v)
 
-        now = _utc_now()
-        rec = MemoryRecord(
-            memory_id=memory_id,
-            label=label or memory_id,
-            domain=domain,
-            source=source,
-            created_utc=now,
-            updated_utc=now,
-            key=k_t.tolist(),
-            value=v_t.tolist(),
-            status="active",
-            provenance={"revisions": [{"action": "remember", "utc": now, "source": source}]},
-        )
-        self.records[memory_id] = rec
-        self.save()
-        return rec
+            now = _utc_now()
+            rec = MemoryRecord(
+                memory_id=memory_id,
+                label=label or memory_id,
+                domain=domain,
+                source=source,
+                created_utc=now,
+                updated_utc=now,
+                key=k_t.tolist(),
+                value=v_t.tolist(),
+                status="active",
+                provenance={"revisions": [{"action": "remember", "utc": now, "source": source}]},
+            )
+            self.records[memory_id] = rec
+            self.save()
+            return rec
 
     def inspect(
         self,
@@ -316,66 +386,68 @@ class HouseholdMemoryStore:
         reason: str = "",
         source: str = "user_correction",
     ) -> MemoryRecord:
-        if memory_id not in self.records:
-            raise KeyError(f"Unknown memory_id: {memory_id!r}")
-        rec = self.records[memory_id]
-        v_t = (new_value if isinstance(new_value, Tensor) else torch.tensor(new_value, dtype=torch.float32)).detach().cpu().to(torch.float32).reshape(-1)
-        if v_t.numel() != self.core.platonic_dim:
-            raise ValueError(f"new_value must have length {self.core.platonic_dim}.")
+        with state_lock(self.state_dir, exclusive=True):
+            if memory_id not in self.records:
+                raise KeyError(f"Unknown memory_id: {memory_id!r}")
+            rec = self.records[memory_id]
+            v_t = (new_value if isinstance(new_value, Tensor) else torch.tensor(new_value, dtype=torch.float32)).detach().cpu().to(torch.float32).reshape(-1)
+            if v_t.numel() != self.core.platonic_dim:
+                raise ValueError(f"new_value must have length {self.core.platonic_dim}.")
 
-        self.checkpoint(tag=f"pre-fix-{memory_id}")
-        z_k = self._to_unit_complex(rec.key)
-        z_v = self._to_unit_complex(v_t)
-        self.core.holographic.forget(z_k)
-        self._write_exact_binding(z_k, z_v)
+            self.checkpoint(tag=f"pre-fix-{memory_id}")
+            z_k = self._to_unit_complex(rec.key)
+            z_v = self._to_unit_complex(v_t)
+            self.core.holographic.forget(z_k)
+            self._write_exact_binding(z_k, z_v)
 
-        now = _utc_now()
-        rec.value = v_t.tolist()
-        rec.updated_utc = now
-        rec.source = source
-        rec.status = "active"
-        revs = list(rec.provenance.get("revisions", []))
-        revs.append({"action": "correct", "utc": now, "source": source, "reason": reason})
-        rec.provenance["revisions"] = revs
-        self.save()
-        return rec
+            now = _utc_now()
+            rec.value = v_t.tolist()
+            rec.updated_utc = now
+            rec.source = source
+            rec.status = "active"
+            revs = list(rec.provenance.get("revisions", []))
+            revs.append({"action": "correct", "utc": now, "source": source, "reason": reason})
+            rec.provenance["revisions"] = revs
+            self.save()
+            return rec
 
     def forget(self, memory_id: str, baseline_tol: float = 1e-5) -> dict[str, Any]:
-        if memory_id not in self.records:
-            raise KeyError(f"Unknown memory_id: {memory_id!r}")
-        rec = self.records[memory_id]
-        self.checkpoint(tag=f"pre-del-{memory_id}")
+        with state_lock(self.state_dir, exclusive=True):
+            if memory_id not in self.records:
+                raise KeyError(f"Unknown memory_id: {memory_id!r}")
+            rec = self.records[memory_id]
+            self.checkpoint(tag=f"pre-del-{memory_id}")
 
-        pre_norm = self._measure_recall_norm(rec.key)
-        z_k = self._to_unit_complex(rec.key)
-        z_v = self._to_unit_complex(rec.value)
-        v_norm = max(float(torch.linalg.vector_norm(z_v).item()), 1e-12)
-        if self.auto_mitosis is not None:
-            self.auto_mitosis.forget_episode(rec.key)
-            self.core.holographic.forget(z_k)
-            post_vec = self.auto_mitosis.read(rec.key)
-            post_norm = float(torch.linalg.vector_norm(post_vec).item())
-        else:
-            self.core.holographic.forget(z_k)
-            post_norm = self._measure_recall_norm(rec.key)
-        rel_norm = post_norm / v_norm
-        self.core._invalidate_cpu_cache()
+            pre_norm = self._measure_recall_norm(rec.key)
+            z_k = self._to_unit_complex(rec.key)
+            z_v = self._to_unit_complex(rec.value)
+            v_norm = max(float(torch.linalg.vector_norm(z_v).item()), 1e-12)
+            if self.auto_mitosis is not None:
+                self.auto_mitosis.forget_episode(rec.key)
+                self.core.holographic.forget(z_k)
+                post_vec = self.auto_mitosis.read(rec.key)
+                post_norm = float(torch.linalg.vector_norm(post_vec).item())
+            else:
+                self.core.holographic.forget(z_k)
+                post_norm = self._measure_recall_norm(rec.key)
+            rel_norm = post_norm / v_norm
+            self.core._invalidate_cpu_cache()
 
-        now = _utc_now()
-        rec.status = "forgotten"
-        rec.updated_utc = now
-        revs = list(rec.provenance.get("revisions", []))
-        revs.append({"action": "forget", "utc": now})
-        rec.provenance["revisions"] = revs
-        self.save()
+            now = _utc_now()
+            rec.status = "forgotten"
+            rec.updated_utc = now
+            revs = list(rec.provenance.get("revisions", []))
+            revs.append({"action": "forget", "utc": now})
+            rec.provenance["revisions"] = revs
+            self.save()
 
-        return {
-            "memory_id": memory_id,
-            "pre_delete_norm": pre_norm,
-            "post_delete_norm": post_norm,
-            "target_rel_norm_after": rel_norm,
-            "dropped_to_baseline": bool(rel_norm <= baseline_tol),
-        }
+            return {
+                "memory_id": memory_id,
+                "pre_delete_norm": pre_norm,
+                "post_delete_norm": post_norm,
+                "target_rel_norm_after": rel_norm,
+                "dropped_to_baseline": bool(rel_norm <= baseline_tol),
+            }
 
     def export_bundle(self, out_path: str | Path) -> Path:
         p = Path(out_path)
@@ -388,7 +460,7 @@ class HouseholdMemoryStore:
             "records": {mid: rec.to_dict() for mid, rec in sorted(self.records.items())},
             "vocabulary": self.vocabulary.to_dict(),
         }
-        p.write_text(json.dumps(bundle, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        atomic_write_text(p, json.dumps(bundle, indent=2, sort_keys=True) + "\n", mode=0o600)
         return p
 
 
