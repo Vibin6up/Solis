@@ -18,6 +18,9 @@ dev = [
     "pytest>=8.0",
 ]
 
+[project.scripts]
+solis = "localrsi.solis.identity:main"
+
 [tool.setuptools.packages.find]
 include = ["localrsi*"]
 

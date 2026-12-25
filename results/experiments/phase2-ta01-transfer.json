@@ -1,0 +1,71 @@
+{
+  "seeds": [
+    42,
+    137,
+    2026
+  ],
+  "n_cases_per_family": 6,
+  "aggregate_accuracy": {
+    "frozen_baseline": 0.0,
+    "static_checklist": 0.25,
+    "solis_corrected_memory": 1.0
+  },
+  "paired_vs_frozen": {
+    "wins": 72,
+    "losses": 0,
+    "p_value": 4.235164736271502e-22
+  },
+  "paired_vs_static": {
+    "wins": 54,
+    "losses": 0,
+    "p_value": 1.1102230246251565e-16
+  },
+  "retention_rate": 0.9999998048001686,
+  "per_seed": {
+    "42": {
+      "forward": {
+        "frozen_baseline": 0.0,
+        "static_checklist": 0.25,
+        "solis_corrected_memory": 1.0
+      },
+      "reversed": {
+        "frozen_baseline": 0.0,
+        "static_checklist": 0.25,
+        "solis_corrected_memory": 1.0
+      },
+      "retention_rate": 0.9999998066965503
+    },
+    "137": {
+      "forward": {
+        "frozen_baseline": 0.0,
+        "static_checklist": 0.25,
+        "solis_corrected_memory": 1.0
+      },
+      "reversed": {
+        "frozen_baseline": 0.0,
+        "static_checklist": 0.25,
+        "solis_corrected_memory": 1.0
+      },
+      "retention_rate": 0.9999998081047892
+    },
+    "2026": {
+      "forward": {
+        "frozen_baseline": 0.0,
+        "static_checklist": 0.25,
+        "solis_corrected_memory": 1.0
+      },
+      "reversed": {
+        "frozen_baseline": 0.0,
+        "static_checklist": 0.25,
+        "solis_corrected_memory": 1.0
+      },
+      "retention_rate": 0.9999997995991663
+    }
+  },
+  "gates": {
+    "beats_frozen_baseline_sig": true,
+    "beats_static_checklist_sig": true,
+    "retention_ge_99_9pct": true
+  },
+  "all_gates_passed": true
+}

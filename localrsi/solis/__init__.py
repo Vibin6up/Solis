@@ -14,6 +14,7 @@ from localrsi.solis.holographic_field import (
     complex_to_real,
     real_to_complex,
 )
+from localrsi.solis.identity import HouseholdMemoryStore, MemoryRecord
 from localrsi.solis.kagome_coupling import (
     AnalyticalLaplacian9Pt,
     KagomeCoupling,
@@ -38,18 +39,24 @@ from localrsi.solis.vocabulary import (
     PhaseTrajectory,
     StructuralVocabulary,
     StructuralWord,
+    StructuralWordDistiller,
     VerificationStatus,
     create_seed_w01,
+    create_seed_w02,
+    create_seed_w03,
+    trajectory_to_platonic_key,
 )
 
 __all__ = [
     "AnalyticalLaplacian9Pt",
     "DomainReading",
     "HolographicField",
+    "HouseholdMemoryStore",
     "KagomeCoupling",
     "KagomeTopology",
     "LyapunovTrace",
     "LyapunovTracker",
+    "MemoryRecord",
     "MultiScaleKagomeCoupling",
     "PhaseTrajectory",
     "PruneStats",
@@ -59,12 +66,15 @@ __all__ = [
     "SpinorLLGIntegrator",
     "StructuralVocabulary",
     "StructuralWord",
+    "StructuralWordDistiller",
     "VerificationStatus",
     "WriteResult",
     "build_kagome_edges",
     "cayley_step",
     "complex_to_real",
     "create_seed_w01",
+    "create_seed_w02",
+    "create_seed_w03",
     "llg_angular_velocity",
     "platonic_to_bloch",
     "platonic_to_spinors",
@@ -74,4 +84,5 @@ __all__ = [
     "spinors_to_platonic",
     "su2_cayley_step",
     "to_wire_bf16",
+    "trajectory_to_platonic_key",
 ]

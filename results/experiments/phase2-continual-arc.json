@@ -1,0 +1,181 @@
+{
+  "seeds": [
+    42,
+    137,
+    2026
+  ],
+  "tasks": [
+    "t1_grid_reflect_involution",
+    "t2_color_pair_swap",
+    "t3_conjugate_crop_restore",
+    "t4_periodic_shift_cancel"
+  ],
+  "aggregate": {
+    "frozen_baseline": {
+      "final_accuracy": 0.25,
+      "mean_forgetting": 0.0,
+      "backward_retention": 1.0
+    },
+    "static_checklist": {
+      "final_accuracy": 0.25,
+      "mean_forgetting": 0.0,
+      "backward_retention": 1.0
+    },
+    "naive_hebbian": {
+      "final_accuracy": 1.0,
+      "mean_forgetting": 0.0,
+      "backward_retention": 1.0
+    },
+    "solis_continual": {
+      "final_accuracy": 1.0,
+      "mean_forgetting": 0.0,
+      "backward_retention": 1.0
+    }
+  },
+  "per_seed": {
+    "42": {
+      "forward": {
+        "frozen_baseline": {
+          "final_accuracy": 0.25,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "static_checklist": {
+          "final_accuracy": 0.25,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "naive_hebbian": {
+          "final_accuracy": 1.0,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "solis_continual": {
+          "final_accuracy": 1.0,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        }
+      },
+      "reversed": {
+        "solis_continual": {
+          "final_accuracy": 1.0,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "naive_hebbian": {
+          "final_accuracy": 1.0,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "static_checklist": {
+          "final_accuracy": 0.25,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "frozen_baseline": {
+          "final_accuracy": 0.25,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        }
+      }
+    },
+    "137": {
+      "forward": {
+        "frozen_baseline": {
+          "final_accuracy": 0.25,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "static_checklist": {
+          "final_accuracy": 0.25,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "naive_hebbian": {
+          "final_accuracy": 1.0,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "solis_continual": {
+          "final_accuracy": 1.0,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        }
+      },
+      "reversed": {
+        "solis_continual": {
+          "final_accuracy": 1.0,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "naive_hebbian": {
+          "final_accuracy": 1.0,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "static_checklist": {
+          "final_accuracy": 0.25,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "frozen_baseline": {
+          "final_accuracy": 0.25,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        }
+      }
+    },
+    "2026": {
+      "forward": {
+        "frozen_baseline": {
+          "final_accuracy": 0.25,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "static_checklist": {
+          "final_accuracy": 0.25,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "naive_hebbian": {
+          "final_accuracy": 1.0,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "solis_continual": {
+          "final_accuracy": 1.0,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        }
+      },
+      "reversed": {
+        "solis_continual": {
+          "final_accuracy": 1.0,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "naive_hebbian": {
+          "final_accuracy": 1.0,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "static_checklist": {
+          "final_accuracy": 0.25,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        },
+        "frozen_baseline": {
+          "final_accuracy": 0.25,
+          "mean_forgetting": 0.0,
+          "backward_retention": 1.0
+        }
+      }
+    }
+  },
+  "gates": {
+    "solis_final_acc_beats_frozen_and_static": true,
+    "solis_backward_retention_ge_99_9pct": true,
+    "solis_less_forgetting_than_hebbian": true
+  },
+  "all_gates_passed": true
+}

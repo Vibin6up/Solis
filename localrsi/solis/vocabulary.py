@@ -14,10 +14,14 @@ import json
 import math
 from pathlib import Path
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import torch
 from torch import Tensor
+
+if TYPE_CHECKING:
+    from localrsi.solis.core import SolisCore
+    from localrsi.verify.lean_gate import LeanGate, LeanVerificationResult
 
 _WORD_ID_RE = re.compile(r"^W\d{2,}$")
 
@@ -119,6 +123,36 @@ class PhaseTrajectory:
                 else None
             ),
         )
+
+
+def trajectory_to_platonic_key(
+    trajectory: PhaseTrajectory,
+    platonic_dim: int | None = None,
+    device: str | torch.device | None = None,
+) -> Tensor:
+    """Deterministically embed a ``PhaseTrajectory`` into the ``fp32`` Platonic Mesh.
+
+    Tiles the ``(num_scales, num_steps)`` complex phasor pattern harmonically
+    across ``platonic_dim // 2`` complex coordinates (packed as ``fp32`` real/imag)
+    with norm ``sqrt(platonic_dim)``.
+    """
+    dim = int(trajectory.platonic_dim if platonic_dim is None else platonic_dim)
+    if dim <= 0 or dim % 2 != 0:
+        raise ValueError(f"platonic_dim must be a positive even integer, got {dim}.")
+    half = dim // 2
+    z_flat = trajectory.to_complex_tensor(device=device).reshape(-1)
+    n_modes = int(z_flat.numel())
+    idx = torch.arange(half, device=z_flat.device, dtype=torch.float32)
+    # Deterministic harmonic lift preserving relative phase signature across modes.
+    modes = torch.arange(n_modes, device=z_flat.device, dtype=torch.float32)
+    basis_phase = (2.0 * math.pi / float(half)) * (idx.unsqueeze(1) * (modes.unsqueeze(0) + 1.0))
+    basis = torch.polar(torch.ones_like(basis_phase), basis_phase).to(torch.complex64)
+    z_key = basis @ z_flat
+    real_vec = torch.stack((z_key.real, z_key.imag), dim=-1).reshape(dim).to(torch.float32)
+    norm = torch.linalg.vector_norm(real_vec, ord=2)
+    if float(norm.item()) == 0.0:
+        return real_vec
+    return real_vec * (math.sqrt(float(dim)) / norm)
 
 
 @dataclass
@@ -294,11 +328,50 @@ class StructuralVocabulary:
         return cls.from_dict(data)
 
 
+class StructuralWordDistiller:
+    """Distills, Lean-verifies, promotes, and binds structural words into ``SolisCore``."""
+
+    def __init__(
+        self,
+        vocabulary: StructuralVocabulary,
+        lean_gate: LeanGate,
+        core: SolisCore | None = None,
+        min_domains: int = 2,
+    ) -> None:
+        self.vocabulary = vocabulary
+        self.lean_gate = lean_gate
+        self.core = core
+        self.min_domains = int(min_domains)
+
+    def distill_verify_and_promote(
+        self,
+        word: StructuralWord,
+        module_name: str = "StructuralWords",
+        bind_to_core: bool = True,
+    ) -> tuple[bool, dict[str, LeanVerificationResult], Tensor | None]:
+        """Verify all readings with Lean 4, promote if gated, and bind trajectory key."""
+        results = self.lean_gate.verify_word_readings(word, module_name=module_name)
+        if word.word_id not in {w.word_id for w in self.vocabulary.list_words()}:
+            self.vocabulary.register(word)
+        if not word.can_promote(min_domains=self.min_domains):
+            return False, results, None
+
+        self.vocabulary.promote(word.word_id, min_domains=self.min_domains)
+        key_tensor: Tensor | None = None
+        if bind_to_core and self.core is not None:
+            dev = self.core.holographic.field.device
+            key_tensor = trajectory_to_platonic_key(
+                word.trajectory, platonic_dim=self.core.platonic_dim, device=dev
+            )
+            self.core.imprint_memories(key_tensor.unsqueeze(0), passes=3)
+        return True, results, key_tensor
+
+
 def create_seed_w01() -> StructuralWord:
     """Construct seed structural word ``W01: 'Exchange the two parts'``.
 
-    Domain readings are honestly marked ``UNVERIFIED`` until Lean 4 proves them
-    in ``lean/SolisInvariants/StructuralWords.lean`` (Phase 2).
+    Readings start ``UNVERIFIED`` until ``LeanGate`` checks them against
+    ``lean/SolisInvariants/StructuralWords.lean``.
     """
     pi = math.pi
     trajectory = PhaseTrajectory(
@@ -311,32 +384,6 @@ def create_seed_w01() -> StructuralWord:
             [0.0, -pi / 2.0, -pi],
         ],
     )
-    list_reading = DomainReading(
-        domain="list_algebra",
-        lhs="rev(rev(x) ++ rev(y))",
-        rhs="y ++ x",
-        rewrite_steps=[
-            "rev(a ++ b) = rev(b) ++ rev(a)",
-            "rev(rev(x) ++ rev(y)) = rev(rev(y)) ++ rev(rev(x))",
-            "rev(rev(z)) = z => y ++ x",
-        ],
-        lean_theorem="SolisInvariants.StructuralWords.w01_list_exchange",
-        lean_statement="∀ (x y : List α), (x.reverse ++ y.reverse).reverse = y ++ x",
-        status=VerificationStatus.UNVERIFIED,
-    )
-    group_reading = DomainReading(
-        domain="group_algebra",
-        lhs="(x⁻¹ * y⁻¹)⁻¹",
-        rhs="y * x",
-        rewrite_steps=[
-            "(a * b)⁻¹ = b⁻¹ * a⁻¹",
-            "(x⁻¹ * y⁻¹)⁻¹ = (y⁻¹)⁻¹ * (x⁻¹)⁻¹",
-            "(z⁻¹)⁻¹ = z => y * x",
-        ],
-        lean_theorem="SolisInvariants.StructuralWords.w01_group_exchange",
-        lean_statement="∀ {G : Type} [Group G] (x y : G), (x⁻¹ * y⁻¹)⁻¹ = y * x",
-        status=VerificationStatus.UNVERIFIED,
-    )
     return StructuralWord(
         word_id="W01",
         name="Exchange the two parts",
@@ -345,12 +392,153 @@ def create_seed_w01() -> StructuralWord:
         step_count=3,
         trajectory=trajectory,
         readings={
-            "list_algebra": list_reading,
-            "group_algebra": group_reading,
+            "list_algebra": DomainReading(
+                domain="list_algebra",
+                lhs="rev(rev(x) ++ rev(y))",
+                rhs="y ++ x",
+                rewrite_steps=[
+                    "rev(a ++ b) = rev(b) ++ rev(a)",
+                    "rev(rev(x) ++ rev(y)) = rev(rev(y)) ++ rev(rev(x))",
+                    "rev(rev(z)) = z => y ++ x",
+                ],
+                lean_theorem="SolisInvariants.w01_list_exchange",
+                lean_statement="∀ {α : Type u} (x y : List α), (x.reverse ++ y.reverse).reverse = y ++ x",
+                status=VerificationStatus.UNVERIFIED,
+            ),
+            "group_algebra": DomainReading(
+                domain="group_algebra",
+                lhs="(x⁻¹ * y⁻¹)⁻¹",
+                rhs="y * x",
+                rewrite_steps=[
+                    "(a * b)⁻¹ = b⁻¹ * a⁻¹",
+                    "(x⁻¹ * y⁻¹)⁻¹ = (y⁻¹)⁻¹ * (x⁻¹)⁻¹",
+                    "(z⁻¹)⁻¹ = z => y * x",
+                ],
+                lean_theorem="SolisInvariants.w01_group_exchange",
+                lean_statement="∀ {G : Type u} [SolisGroup G] (x y : G), inv (mul (inv x) (inv y)) = mul y x",
+                status=VerificationStatus.UNVERIFIED,
+            ),
+            "matrix_transpose": DomainReading(
+                domain="matrix_transpose",
+                lhs="(Aᵀ * Bᵀ)ᵀ",
+                rhs="B * A",
+                rewrite_steps=[
+                    "(X * Y)ᵀ = Yᵀ * Xᵀ",
+                    "(Aᵀ * Bᵀ)ᵀ = (Bᵀ)ᵀ * (Aᵀ)ᵀ",
+                    "(Zᵀ)ᵀ = Z => B * A",
+                ],
+                lean_theorem="SolisInvariants.w01_mat2_transpose_exchange",
+                lean_statement="∀ {R : Type} [SolisField R] (A B : Mat2 R), transpose (matMul (transpose A) (transpose B)) = matMul B A",
+                status=VerificationStatus.UNVERIFIED,
+            ),
         },
         promoted=False,
         provenance={
             "source": "solis_core_localrsi_handoff.md Section 2.6",
-            "phase": "phase0-seed",
+            "phase": "phase2-seed",
         },
+    )
+
+
+def create_seed_w02() -> StructuralWord:
+    """Construct seed structural word ``W02: 'Conjugate Transport'`` (similarity invariant)."""
+    pi = math.pi
+    trajectory = PhaseTrajectory(
+        num_scales=3,
+        num_steps=3,
+        platonic_dim=256,
+        phases=[
+            [0.0, 2.0 * pi / 3.0, 0.0],
+            [pi / 4.0, 5.0 * pi / 4.0, pi / 4.0],
+            [0.0, -2.0 * pi / 3.0, 0.0],
+        ],
+    )
+    return StructuralWord(
+        word_id="W02",
+        name="Conjugate transport",
+        description="Cancel interior encode/decode bridge when composing conjugated operators.",
+        arity=3,
+        step_count=3,
+        trajectory=trajectory,
+        readings={
+            "group_algebra": DomainReading(
+                domain="group_algebra",
+                lhs="(g * x * g⁻¹) * (g * y * g⁻¹)",
+                rhs="g * (x * y) * g⁻¹",
+                rewrite_steps=[
+                    "reassociate interior (g⁻¹ * g)",
+                    "g⁻¹ * g = 1",
+                    "g * (x * y) * g⁻¹",
+                ],
+                lean_theorem="SolisInvariants.w02_group_conjugate_mul",
+                lean_statement="∀ {G : Type u} [SolisGroup G] (g x y : G), (g*x*g⁻¹)*(g*y*g⁻¹) = g*(x*y)*g⁻¹",
+                status=VerificationStatus.UNVERIFIED,
+            ),
+            "bijection_code": DomainReading(
+                domain="bijection_code",
+                lhs="dec(f(enc(dec(g(enc(a))))))",
+                rhs="dec(f(g(enc(a))))",
+                rewrite_steps=[
+                    "identify interior enc(dec(b))",
+                    "apply retraction enc(dec(b)) = b",
+                    "dec(f(g(enc(a))))",
+                ],
+                lean_theorem="SolisInvariants.w02_bijection_conjugate_comp",
+                lean_statement="∀ enc dec f g, (∀ b, enc (dec b) = b) → ∀ a, dec (f (enc (dec (g (enc a))))) = dec (f (g (enc a)))",
+                status=VerificationStatus.UNVERIFIED,
+            ),
+        },
+        promoted=False,
+        provenance={"source": "Solis Phase 2 Structural Vocabulary", "phase": "phase2-seed"},
+    )
+
+
+def create_seed_w03() -> StructuralWord:
+    """Construct seed structural word ``W03: 'Cancel the Middle Bridge'`` (telescoping)."""
+    pi = math.pi
+    trajectory = PhaseTrajectory(
+        num_scales=3,
+        num_steps=3,
+        platonic_dim=256,
+        phases=[
+            [0.0, pi / 3.0, -pi / 3.0],
+            [pi / 2.0, -pi / 2.0, pi / 2.0],
+            [0.0, 2.0 * pi / 3.0, 4.0 * pi / 3.0],
+        ],
+    )
+    return StructuralWord(
+        word_id="W03",
+        name="Cancel the middle bridge",
+        description="Telescoping cancellation of adjacent inverse intermediates.",
+        arity=3,
+        step_count=2,
+        trajectory=trajectory,
+        readings={
+            "group_algebra": DomainReading(
+                domain="group_algebra",
+                lhs="(x * y⁻¹) * (y * z)",
+                rhs="x * z",
+                rewrite_steps=[
+                    "reassociate x * (y⁻¹ * y) * z",
+                    "y⁻¹ * y = 1 => x * z",
+                ],
+                lean_theorem="SolisInvariants.w03_group_telescope",
+                lean_statement="∀ {G : Type u} [SolisGroup G] (x y z : G), (x * y⁻¹) * (y * z) = x * z",
+                status=VerificationStatus.UNVERIFIED,
+            ),
+            "field_algebra": DomainReading(
+                domain="field_algebra",
+                lhs="(x - y) + (y - z)",
+                rhs="x - z",
+                rewrite_steps=[
+                    "reassociate x + (-y + y) + (-z)",
+                    "-y + y = 0 => x - z",
+                ],
+                lean_theorem="SolisInvariants.w03_field_telescope",
+                lean_statement="∀ {R : Type} [SolisField R] (x y z : R), (x - y) + (y - z) = x - z",
+                status=VerificationStatus.UNVERIFIED,
+            ),
+        },
+        promoted=False,
+        provenance={"source": "Solis Phase 2 Structural Vocabulary", "phase": "phase2-seed"},
     )
