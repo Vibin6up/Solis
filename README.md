@@ -71,7 +71,7 @@ All Phase 5 and Phase 5b experiments used **real captured `Qwen4-35B-A3B` activa
 | `K = 64` Cayley unit-sphere max error | **`2.98e-07`** (`< 1e-6`) | `regression_battery` |
 | Lean `v4.14.0` build (`lake build`) | **0 errors, 0 warnings, 0 `sorry`** | [lean/SolisInvariants/](lean/SolisInvariants/README.md) |
 | Regression battery | **7/7 PASS** in `0.1211 s` | `.venv/bin/python -m benchmarks.regression_battery` |
-| Full test suite (`pytest -v tests/`, CPU + CUDA) | **114/114 PASS** | `tests/` |
+| Full test suite (`pytest -v tests/`, CPU + CUDA) | **119/119 PASS** | `tests/` |
 | Offline 1-command `solis demo` | **PASS** in `0.745 s` (`5.33×` OOD ratio, `2.94e-08` forget rel norm, `0.0` rollback diff) | `.venv/bin/solis demo` |
 | Household 6–8 GB offline readiness verifier | **8/8 gates PASS** | [phase4-household-replication.json](results/experiments/phase4-household-replication.json) |
 
@@ -189,7 +189,7 @@ Optional dependencies for full verification:
 # 2. Fast (<5s) regression battery (7/7 checks)
 .venv/bin/python -m benchmarks.regression_battery
 
-# 3. Full test suite (100/100 tests across CPU & CUDA if available)
+# 3. Full test suite (119/119 tests across CPU & CUDA if available)
 .venv/bin/pytest -v tests/
 
 # 4. Strict live-only Arcuate /dev/shm tap (exits code 2 if ring absent; no fallback)
@@ -260,6 +260,12 @@ solis --state-dir .solis_state forget <memory_id>
 solis --state-dir .solis_state rollback <commit_id>
 ```
 
+### Sidecar Mode (No `/dev/shm` Tap Required)
+
+`solis daemon` also works standalone on CPU without a live `/dev/shm` tap—answering plain `text` or `256-D` `vector` queries with pre-ranking `domain` filtering, cross-process `flock` safety (`.solis.lock` / `.daemon.lock`), live `ledger.json` hot-reload after `solis forget` or `solis sleep --once`, and `SO_PEERCRED` UID checks over `0600` Unix sockets.
+
+See the zero-dependency stdlib-only client example in [examples/sidecar_client/README.md](examples/sidecar_client/README.md) ([solis_sidecar_client.py](examples/sidecar_client/solis_sidecar_client.py)) for a drop-in fail-open (`15 ms` shared deadline), `off`/`shadow`/`assist` integration with prompt-injection-safe `[Solis Associative Memory]` formatting and privacy-preserving `solis_shadow.jsonl` telemetry.
+
 ---
 
 ## Repository Layout
@@ -274,7 +280,7 @@ solis --state-dir .solis_state rollback <commit_id>
 | [localrsi/dream/](localrsi/dream/) | `ActivePlayEngine` for structural word discovery & verified promotion. |
 | [lean/SolisInvariants/](lean/SolisInvariants/README.md) | Lean `v4.14.0` formal proofs (`UnitSphere`, `JeffreysContraction`, `StructuralWords`, `NullspaceMitosis`) and immutable `SPEC_LOCK.json`. |
 | [benchmarks/](benchmarks/) | Pre-registered ablation, real `Qwen4-35B` tap, polyphase, capacity stress, annealed `α(k)`, transfer, Continual-ARC, and fast regression battery. |
-| [tests/](tests/) | 100 CPU/CUDA tests including Lean anti-vacuity planted-error mutation tests. |
+| [tests/](tests/) | 119 CPU/CUDA tests including Lean anti-vacuity planted-error mutation tests. |
 | [results/experiments/](results/experiments/) | JSON receipts for all experiments with SHA-256 pre-registration hashes (plus untouched baseline logs in `results/baseline/`). |
 | [profiles/](profiles/), [scripts/](scripts/), [colab/](colab/) | Household `6–8 GB` VRAM profile, offline installer/verifier, and 3 Colab notebooks. |
 
