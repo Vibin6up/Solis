@@ -1,0 +1,834 @@
+{
+ "note": "Ratios are second arm over first. Spread is (max - min) / median of the wider arm. Pairs run side by side, so each arm is measured beside the other.",
+ "raw_evidence": "kept on the benchmark host",
+ "pairs": {
+  "plain-shared": {
+   "arms": [
+    "strata-matched-ram",
+    "strata-matched-ram"
+   ],
+   "runs": [
+    "20261213T061729Z-B02-svc-xphwgsu2"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 0.8793,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.52,
+      "ratio": 1.0
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1315.35,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.528,
+      "ratio": 1.0
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 155.9997,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.084,
+      "ratio": 1.0
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1828,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.065,
+      "ratio": 1.0
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 8.7241,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.034,
+      "ratio": 1.0
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1861.1,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.037,
+      "ratio": 1.0
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 145.6007,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.031,
+      "ratio": 1.0
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1976,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.117,
+      "ratio": 1.0
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 36.7133,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.021,
+      "ratio": 1.0
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1796.25,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.023,
+      "ratio": 1.0
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 138.3733,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.029,
+      "ratio": 1.0
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.2124,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.053,
+      "ratio": 1.0
+     }
+    }
+   ],
+   "engine_config": {
+    "strata-matched-ram": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "ram-unlocked",
+      "thinking_limit": "none"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "plain-split": {
+   "arms": [
+    "strata-matched-ram-split",
+    "strata-matched-ram-split"
+   ],
+   "runs": [
+    "20261213T062242Z-B02-svc-vxl6gy8t"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram-split": 0.5668,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.455,
+      "ratio": 1.0
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram-split": 1944.35,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.462,
+      "ratio": 1.0
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram-split": 166.0571,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.021,
+      "ratio": 1.0
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram-split": 0.1308,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.052,
+      "ratio": 1.0
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram-split": 6.6133,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.031,
+      "ratio": 1.0
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram-split": 2455.7,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.032,
+      "ratio": 1.0
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram-split": 157.5962,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.016,
+      "ratio": 1.0
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram-split": 0.1449,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.062,
+      "ratio": 1.0
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram-split": 28.034,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.023,
+      "ratio": 1.0
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram-split": 2351.2,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.025,
+      "ratio": 1.0
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram-split": 150.1374,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.025,
+      "ratio": 1.0
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram-split": 0.1604,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.047,
+      "ratio": 1.0
+     }
+    }
+   ],
+   "engine_config": {
+    "strata-matched-ram-split": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "ram-unlocked",
+      "thinking_limit": "none"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "coding-shared": {
+   "arms": [
+    "coding-as-found",
+    "coding-as-found"
+   ],
+   "runs": [
+    "20261213T063535Z-B02-svc-p122bhq6"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "coding-as-found": 1.0238,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.474,
+      "ratio": 1.0
+     },
+     "cold_prefill_tok_s_server": {
+      "coding-as-found": 1115.2,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.482,
+      "ratio": 1.0
+     },
+     "cold_decode_tok_s_wall": {
+      "coding-as-found": 182.8661,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.174,
+      "ratio": 1.0
+     },
+     "followup_ttft_s": {
+      "coding-as-found": 0.2708,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 1.291,
+      "ratio": 1.0
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "coding-as-found": 7.4886,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.043,
+      "ratio": 1.0
+     },
+     "cold_prefill_tok_s_server": {
+      "coding-as-found": 2170.7,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.042,
+      "ratio": 1.0
+     },
+     "cold_decode_tok_s_wall": {
+      "coding-as-found": 178.8899,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.211,
+      "ratio": 1.0
+     },
+     "followup_ttft_s": {
+      "coding-as-found": 0.1349,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 2.801,
+      "ratio": 1.0
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "coding-as-found": 30.5468,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.012,
+      "ratio": 1.0
+     },
+     "cold_prefill_tok_s_server": {
+      "coding-as-found": 2160.15,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.013,
+      "ratio": 1.0
+     },
+     "cold_decode_tok_s_wall": {
+      "coding-as-found": 177.2935,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.13,
+      "ratio": 1.0
+     },
+     "followup_ttft_s": {
+      "coding-as-found": 0.3438,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 1.215,
+      "ratio": 1.0
+     }
+    }
+   ],
+   "engine_config": {
+    "coding-as-found": [
+     {
+      "kv_format": "k8v4",
+      "context": 262144,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "dflash2",
+      "experts": "10240/10240 on gpu",
+      "ple": "mmap",
+      "thinking_limit": "3/4 of max_tokens"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "coding-split": {
+   "arms": [
+    "coding-as-found-split",
+    "coding-as-found-split"
+   ],
+   "runs": [
+    "20261213T063958Z-B02-svc-y7ppwhu1"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "coding-as-found-split": 0.6151,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.405,
+      "ratio": 1.0
+     },
+     "cold_prefill_tok_s_server": {
+      "coding-as-found-split": 1792.8,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.503,
+      "ratio": 1.0
+     },
+     "cold_decode_tok_s_wall": {
+      "coding-as-found-split": 212.7485,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.101,
+      "ratio": 1.0
+     },
+     "followup_ttft_s": {
+      "coding-as-found-split": 0.0734,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 3.786,
+      "ratio": 1.0
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "coding-as-found-split": 5.8166,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.032,
+      "ratio": 1.0
+     },
+     "cold_prefill_tok_s_server": {
+      "coding-as-found-split": 2793.6,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.032,
+      "ratio": 1.0
+     },
+     "cold_decode_tok_s_wall": {
+      "coding-as-found-split": 211.7409,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.135,
+      "ratio": 1.0
+     },
+     "followup_ttft_s": {
+      "coding-as-found-split": 0.088,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.013,
+      "ratio": 1.0
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "coding-as-found-split": 24.3134,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.025,
+      "ratio": 1.0
+     },
+     "cold_prefill_tok_s_server": {
+      "coding-as-found-split": 2711.65,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.027,
+      "ratio": 1.0
+     },
+     "cold_decode_tok_s_wall": {
+      "coding-as-found-split": 203.7286,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.103,
+      "ratio": 1.0
+     },
+     "followup_ttft_s": {
+      "coding-as-found-split": 0.0955,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.042,
+      "ratio": 1.0
+     }
+    }
+   ],
+   "engine_config": {
+    "coding-as-found-split": [
+     {
+      "kv_format": "k8v4",
+      "context": 262144,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "dflash2",
+      "experts": "10240/10240 on gpu",
+      "ple": "mmap",
+      "thinking_limit": "3/4 of max_tokens"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "plain-solo": {
+   "arms": [
+    "strata-matched-ram"
+   ],
+   "runs": [
+    "20261213T062705Z-B02-svc-iqpi0767",
+    "20261213T063123Z-B02-svc-kl67iv3j"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 0.5423,
+      "n": [
+       4
+      ],
+      "spread": 0.437
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 2044.35,
+      "n": [
+       4
+      ],
+      "spread": 0.407
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 165.9692,
+      "n": [
+       4
+      ],
+      "spread": 0.039
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1292,
+      "n": [
+       4
+      ],
+      "spread": 0.045
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 6.5966,
+      "n": [
+       4
+      ],
+      "spread": 0.04
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 2461.6,
+      "n": [
+       4
+      ],
+      "spread": 0.042
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 157.8617,
+      "n": [
+       4
+      ],
+      "spread": 0.012
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1422,
+      "n": [
+       4
+      ],
+      "spread": 0.056
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 27.9777,
+      "n": [
+       4
+      ],
+      "spread": 0.033
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 2356.55,
+      "n": [
+       4
+      ],
+      "spread": 0.036
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 150.376,
+      "n": [
+       4
+      ],
+      "spread": 0.01
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1557,
+      "n": [
+       4
+      ],
+      "spread": 0.058
+     }
+    }
+   ],
+   "engine_config": {
+    "strata-matched-ram": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "ram-unlocked",
+      "thinking_limit": "none"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "coding-solo": {
+   "arms": [
+    "coding-as-found"
+   ],
+   "runs": [
+    "20261213T064337Z-B02-svc-i7ivj3vy",
+    "20261213T064710Z-B02-svc-2oaxobm0"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "coding-as-found": 0.5564,
+      "n": [
+       4
+      ],
+      "spread": 0.437
+     },
+     "cold_prefill_tok_s_server": {
+      "coding-as-found": 2034.25,
+      "n": [
+       4
+      ],
+      "spread": 0.476
+     },
+     "cold_decode_tok_s_wall": {
+      "coding-as-found": 214.6557,
+      "n": [
+       4
+      ],
+      "spread": 0.135
+     },
+     "followup_ttft_s": {
+      "coding-as-found": 0.0731,
+      "n": [
+       4
+      ],
+      "spread": 0.061
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "coding-as-found": 5.7695,
+      "n": [
+       4
+      ],
+      "spread": 0.047
+     },
+     "cold_prefill_tok_s_server": {
+      "coding-as-found": 2817.25,
+      "n": [
+       4
+      ],
+      "spread": 0.049
+     },
+     "cold_decode_tok_s_wall": {
+      "coding-as-found": 216.2215,
+      "n": [
+       4
+      ],
+      "spread": 0.126
+     },
+     "followup_ttft_s": {
+      "coding-as-found": 0.0864,
+      "n": [
+       4
+      ],
+      "spread": 0.052
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "coding-as-found": 24.1977,
+      "n": [
+       4
+      ],
+      "spread": 0.038
+     },
+     "cold_prefill_tok_s_server": {
+      "coding-as-found": 2724.8,
+      "n": [
+       4
+      ],
+      "spread": 0.041
+     },
+     "cold_decode_tok_s_wall": {
+      "coding-as-found": 207.4084,
+      "n": [
+       4
+      ],
+      "spread": 0.046
+     },
+     "followup_ttft_s": {
+      "coding-as-found": 0.0948,
+      "n": [
+       4
+      ],
+      "spread": 0.052
+     }
+    }
+   ],
+   "engine_config": {
+    "coding-as-found": [
+     {
+      "kv_format": "k8v4",
+      "context": 262144,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "dflash2",
+      "experts": "10240/10240 on gpu",
+      "ple": "mmap",
+      "thinking_limit": "3/4 of max_tokens"
+     }
+    ]
+   },
+   "config_problems": []
+  }
+ }
+}

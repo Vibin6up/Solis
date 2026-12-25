@@ -1,0 +1,224 @@
+{
+  "run_id": "20261213T153939Z-B04-o7c0y3z5",
+  "stage": "B04",
+  "created": "2026-12-13T15:39:39.910139Z",
+  "host_id": "local",
+  "harness_sha256": "1659e932a52776e44686d05560767d44923f00a7b51c3fd9b11d68130cb3b137",
+  "git": [
+    {
+      "commit": "f618118f4ac0c8e5fd76da5246a895824b352450",
+      "branch": "experiment/B04-local",
+      "dirty": false,
+      "diff_sha256": null
+    }
+  ],
+  "arms": {
+    "A": {
+      "name": "deep-as-found-yarn4",
+      "engine": "strata",
+      "config": "deep-2gpu.json",
+      "config_sha256": "94526a4b83a0315c86896656adb2daa3d356f158e2b4f47d8e9b17f17f9de855"
+    },
+    "B": {
+      "name": "deep-native-262k",
+      "engine": "strata",
+      "config": "deep-2gpu.json",
+      "config_sha256": "94526a4b83a0315c86896656adb2daa3d356f158e2b4f47d8e9b17f17f9de855",
+      "remove": [
+        "--rope-scaling",
+        "--rope-scale"
+      ],
+      "replace": {
+        "--max-context": 262144
+      }
+    }
+  },
+  "engine_binary_sha256": [
+    "95855d8e8357bb8283627d3e30c04f12020f33f96d2fee093a1e470a1775c74a"
+  ],
+  "raw_evidence": "kept on the benchmark host",
+  "suites": [
+    {
+      "name": "dev",
+      "sha256": "e6105ef9c37937ffa3d7ef4402439989c5af179c71204d9cb766a1864b8a3225",
+      "oracle_sha256": "ae03c137700ff299531575dd4395408e6e06f75bfc5833066e072d9b5c33c3ff"
+    }
+  ],
+  "caps": [
+    16384
+  ],
+  "repeats": 3,
+  "sampling": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.01
+  },
+  "effort": "high",
+  "cells": {
+    "A@16384": {
+      "planned": 180,
+      "missing": 0,
+      "infra": 0,
+      "solved": 153,
+      "family_rates": {
+        "code_repair": 0.8888888888888888,
+        "instruction": 0.8611111111111112,
+        "long_context": 0.8611111111111112,
+        "math_logic": 0.6666666666666666,
+        "tools": 0.9722222222222222
+      },
+      "seconds_per_solve": 14.771946762137008,
+      "busy_gpu_hours": 1.255629361058341,
+      "solves_per_gpu_hour": 121.85124428042987,
+      "wall_p50": 8.27404286199453,
+      "wall_p95": 42.552930818004825,
+      "ttft_p50": 0.3065008069970645,
+      "ttft_p95": 14.243298712004616,
+      "censored_timeouts": 0,
+      "length_stops": 0,
+      "length_stops_failed": 0,
+      "completion_tokens": 541891,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.85
+    },
+    "B@16384": {
+      "planned": 180,
+      "missing": 0,
+      "infra": 0,
+      "solved": 155,
+      "family_rates": {
+        "code_repair": 0.8611111111111112,
+        "instruction": 0.8888888888888888,
+        "long_context": 0.9444444444444444,
+        "math_logic": 0.6111111111111112,
+        "tools": 1.0
+      },
+      "seconds_per_solve": 13.903225076025997,
+      "busy_gpu_hours": 1.1972355556716685,
+      "solves_per_gpu_hour": 129.464915459383,
+      "wall_p50": 8.0423123569999,
+      "wall_p95": 43.625308577000396,
+      "ttft_p50": 0.2738077260000864,
+      "ttft_p95": 14.242015184001502,
+      "censored_timeouts": 0,
+      "length_stops": 0,
+      "length_stops_failed": 0,
+      "completion_tokens": 504122,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.861111111111111
+    }
+  },
+  "arm_effect": {
+    "16384": {
+      "a": "A",
+      "b": "B",
+      "pairs": 180,
+      "unmatched": 0,
+      "inconclusive_pairs": 0,
+      "wins": 14,
+      "losses": 12,
+      "ties": 154,
+      "delta_macro": 0.01111111111111111,
+      "cost_ratio": 0.9411911171831671,
+      "family_delta": {
+        "code_repair": -0.027777777777777776,
+        "instruction": 0.027777777777777776,
+        "long_context": 0.08333333333333333,
+        "math_logic": -0.05555555555555555,
+        "tools": 0.027777777777777776
+      },
+      "delta_ci": [
+        -0.03333333333333334,
+        0.05717171717171717
+      ],
+      "cost_ci": [
+        0.8677805863263313,
+        1.015013668886123
+      ],
+      "clusters": 27,
+      "bootstrap": 10000
+    }
+  },
+  "elapsed_s": 4558.819911739996,
+  "telemetry": [
+    {
+      "gpu0": {
+        "samples": 4582,
+        "peak_mem_mib": 21991.0,
+        "peak_w": 251.68,
+        "wh": 307.0438,
+        "coverage": 1.0,
+        "peak_c": 72.84,
+        "power_cap_frac": 0.959,
+        "thermal_or_hw_samples": 3
+      },
+      "gpu1": {
+        "samples": 4582,
+        "peak_mem_mib": 22997.0,
+        "peak_w": 252.36,
+        "wh": 308.6229,
+        "coverage": 1.0,
+        "peak_c": 66.56,
+        "power_cap_frac": 0.964,
+        "thermal_or_hw_samples": 0
+      },
+      "host": {
+        "min_ram_avail_mib": 20673,
+        "max_swap_used_mib": 2098,
+        "read_mib": 325802,
+        "swapouts": 111383
+      }
+    }
+  ],
+  "telemetry_problems": [],
+  "engine_config": {
+    "deep-as-found-yarn4": {
+      "requested": {
+        "kv_format": "int8",
+        "context": 1048576,
+        "prefill_chunk": 1024,
+        "ple": "ram",
+        "drafter": "dflash2"
+      },
+      "effective": [
+        {
+          "kv_format": "int8",
+          "context": 1048576,
+          "prefill_chunk": 1024,
+          "version": "0.1.75.2",
+          "drafter": "dflash2",
+          "experts": "10240/10240 on gpu",
+          "ple": "ram-unlocked",
+          "thinking_limit": "3/4 of max_tokens"
+        }
+      ],
+      "unverified": [],
+      "launches": 6
+    },
+    "deep-native-262k": {
+      "requested": {
+        "kv_format": "int8",
+        "context": 262144,
+        "prefill_chunk": 1024,
+        "ple": "ram",
+        "drafter": "dflash2"
+      },
+      "effective": [
+        {
+          "kv_format": "int8",
+          "context": 262144,
+          "prefill_chunk": 1024,
+          "version": "0.1.75.2",
+          "drafter": "dflash2",
+          "experts": "10240/10240 on gpu",
+          "ple": "ram-unlocked",
+          "thinking_limit": "3/4 of max_tokens"
+        }
+      ],
+      "unverified": [],
+      "launches": 3
+    }
+  },
+  "config_problems": []
+}

@@ -1,0 +1,272 @@
+{
+  "run_id": "20261213T131504Z-B06-mb3wbru4",
+  "stage": "B06",
+  "created": "2026-12-13T13:15:04.370402Z",
+  "host_id": "local",
+  "harness_sha256": "1659e932a52776e44686d05560767d44923f00a7b51c3fd9b11d68130cb3b137",
+  "git": [
+    {
+      "commit": "fbdaea730e6120b6da894646a479870254c53b43",
+      "branch": "experiment/B04-local",
+      "dirty": false,
+      "diff_sha256": null
+    }
+  ],
+  "arms": {
+    "A": {
+      "name": "loopd-build-t1",
+      "engine": "strata",
+      "config": "coding-gpu0.json",
+      "config_sha256": "f9029ca8c8053871dae2cb520121886cf29b99f729f7365c6d04c75633a8d6cf",
+      "replace": {
+        "--prefill": 2048,
+        "--max-context": 152064,
+        "--lookup-max-t": 8,
+        "--lookup-sizes": "8",
+        "--draft-cap": 8
+      },
+      "append": [
+        "--draft-fallback",
+        "none"
+      ]
+    },
+    "B": {
+      "name": "loopd-build-t2",
+      "engine": "strata",
+      "config": "coding-gpu0.json",
+      "config_sha256": "f9029ca8c8053871dae2cb520121886cf29b99f729f7365c6d04c75633a8d6cf",
+      "replace": {
+        "--prefill": 2048,
+        "--max-context": 152064,
+        "--lookup-max-t": 8,
+        "--lookup-sizes": "8",
+        "--draft-cap": 8,
+        "--draft-model": "${HOME}/Desktop/6upLabs/Building/Qwen4-LoopD/packs/dflash2-loopd-fullft-q8_0-sel4.pack",
+        "--draft-conf": 0.45
+      },
+      "append": [
+        "--draft-fallback",
+        "none",
+        "--loop-adapter",
+        "${HOME}/llm/models/Qwen4-35B-A3B-Strata/Loop/Qwen4-35B-A3B-Loop.safetensors",
+        "--loop-passes",
+        "2",
+        "--loop-pipe-ctx"
+      ]
+    }
+  },
+  "engine_binary_sha256": [
+    "6fbf3f8e170a190abc6db1fc538492b02bb6807b92a5a5a808847e9f67d5bfa4"
+  ],
+  "raw_evidence": "kept on the benchmark host",
+  "suites": [
+    {
+      "name": "dev",
+      "sha256": "e6105ef9c37937ffa3d7ef4402439989c5af179c71204d9cb766a1864b8a3225",
+      "oracle_sha256": "ae03c137700ff299531575dd4395408e6e06f75bfc5833066e072d9b5c33c3ff"
+    },
+    {
+      "name": "legacy",
+      "sha256": "0290d56113fdf4c734f3fd8aca6f9145575146b6c9dd5f08ff1f24c18291d55a",
+      "oracle_sha256": "fd9eb5a72a1c9559abc6fda12061d63e0180764eaf70db199e095b6b9eaa2574"
+    }
+  ],
+  "caps": [
+    16384
+  ],
+  "repeats": 3,
+  "sampling": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.01
+  },
+  "effort": "high",
+  "cells": {
+    "A@16384": {
+      "planned": 210,
+      "missing": 0,
+      "infra": 0,
+      "solved": 175,
+      "family_rates": {
+        "code_repair": 0.8611111111111112,
+        "instruction": 0.8611111111111112,
+        "legacy_code": 1.0,
+        "legacy_logic": 1.0,
+        "legacy_math": 0.5,
+        "long_context": 0.9166666666666666,
+        "math_logic": 0.5555555555555556,
+        "tools": 1.0
+      },
+      "seconds_per_solve": 17.57587685814855,
+      "busy_gpu_hours": 0.8543915556355629,
+      "solves_per_gpu_hour": 204.8241217339998,
+      "wall_p50": 9.082338320000417,
+      "wall_p95": 44.64561625100032,
+      "ttft_p50": 0.23657517399988137,
+      "ttft_p95": 18.74862399199992,
+      "censored_timeouts": 0,
+      "length_stops": 0,
+      "length_stops_failed": 0,
+      "completion_tokens": 739365,
+      "format_only_failures": 1,
+      "macro_dev_families": 0.8368055555555556
+    },
+    "B@16384": {
+      "planned": 210,
+      "missing": 0,
+      "infra": 0,
+      "solved": 178,
+      "family_rates": {
+        "code_repair": 0.8888888888888888,
+        "instruction": 0.8055555555555556,
+        "legacy_code": 0.9166666666666666,
+        "legacy_logic": 0.8333333333333334,
+        "legacy_math": 0.5,
+        "long_context": 1.0,
+        "math_logic": 0.6388888888888888,
+        "tools": 1.0
+      },
+      "seconds_per_solve": 25.95886881814597,
+      "busy_gpu_hours": 1.2835305679272146,
+      "solves_per_gpu_hour": 138.67998507231022,
+      "wall_p50": 13.41068144000019,
+      "wall_p95": 68.49349689000155,
+      "ttft_p50": 0.3474601569978404,
+      "ttft_p95": 29.940556384000956,
+      "censored_timeouts": 0,
+      "length_stops": 0,
+      "length_stops_failed": 0,
+      "completion_tokens": 734024,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.8229166666666666
+    }
+  },
+  "arm_effect": {
+    "16384": {
+      "a": "A",
+      "b": "B",
+      "pairs": 210,
+      "unmatched": 0,
+      "inconclusive_pairs": 0,
+      "wins": 16,
+      "losses": 13,
+      "ties": 181,
+      "delta_macro": -0.013888888888888888,
+      "cost_ratio": 1.4769600986428673,
+      "family_delta": {
+        "code_repair": 0.027777777777777776,
+        "instruction": -0.05555555555555555,
+        "legacy_code": -0.08333333333333333,
+        "legacy_logic": -0.16666666666666666,
+        "legacy_math": 0.0,
+        "long_context": 0.08333333333333333,
+        "math_logic": 0.08333333333333333,
+        "tools": 0.0
+      },
+      "delta_ci": [
+        -0.06597222222222222,
+        0.03851010101010101
+      ],
+      "cost_ci": [
+        1.3686142317470174,
+        1.5832053738189118
+      ],
+      "clusters": 37,
+      "bootstrap": 10000
+    }
+  },
+  "elapsed_s": 4016.9336344529984,
+  "telemetry": [
+    {
+      "gpu0": {
+        "samples": 4030,
+        "peak_mem_mib": 23527.0,
+        "peak_w": 252.08,
+        "wh": 275.9126,
+        "coverage": 1.0,
+        "peak_c": 73.34,
+        "power_cap_frac": 0.978,
+        "thermal_or_hw_samples": 0
+      },
+      "gpu1": {
+        "samples": 4030,
+        "peak_mem_mib": 23527.0,
+        "peak_w": 251.8,
+        "wh": 264.5529,
+        "coverage": 1.0,
+        "peak_c": 67.28,
+        "power_cap_frac": 0.934,
+        "thermal_or_hw_samples": 0
+      },
+      "host": {
+        "min_ram_avail_mib": 11435,
+        "max_swap_used_mib": 3121,
+        "read_mib": 345276,
+        "swapouts": 237136
+      }
+    }
+  ],
+  "telemetry_problems": [],
+  "engine_config": {
+    "loopd-build-t1": {
+      "requested": {
+        "kv_format": "k8v4",
+        "context": 152064,
+        "prefill_chunk": 2048,
+        "ple": "mmap",
+        "drafter": "dflash2"
+      },
+      "effective": [
+        {
+          "kv_format": "k8v4",
+          "context": 152064,
+          "prefill_chunk": 2048,
+          "version": "0.1.75.2",
+          "drafter": "dflash2",
+          "experts": "10240/10240 on gpu",
+          "ple": "mmap",
+          "thinking_limit": "3/4 of max_tokens"
+        }
+      ],
+      "unverified": [
+        "ple"
+      ],
+      "launches": 12,
+      "cpus": [
+        "0-7,16-23",
+        "8-15,24-31"
+      ]
+    },
+    "loopd-build-t2": {
+      "requested": {
+        "kv_format": "k8v4",
+        "context": 152064,
+        "prefill_chunk": 2048,
+        "ple": "mmap",
+        "drafter": "dflash2"
+      },
+      "effective": [
+        {
+          "kv_format": "k8v4",
+          "context": 152064,
+          "prefill_chunk": 2048,
+          "version": "0.1.75.2",
+          "drafter": "dflash2",
+          "experts": "10240/10240 on gpu",
+          "ple": "mmap",
+          "thinking_limit": "3/4 of max_tokens"
+        }
+      ],
+      "unverified": [
+        "ple"
+      ],
+      "launches": 6,
+      "cpus": [
+        "0-7,16-23",
+        "8-15,24-31"
+      ]
+    }
+  },
+  "config_problems": []
+}

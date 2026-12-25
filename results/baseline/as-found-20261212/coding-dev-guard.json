@@ -1,0 +1,100 @@
+{
+  "run_id": "20261212T221041Z-B01-83484o64",
+  "stage": "B01",
+  "created": "2026-12-12T22:10:41.014651Z",
+  "harness_sha256": "daf05f57699ffe9a423fde70d3204216fa87bf8fb2594eb328cab97000619811",
+  "git": "run predates version control, match it by harness_sha256",
+  "arms": {
+    "A": {
+      "name": "coding-as-found",
+      "engine": "strata",
+      "config": "coding-gpu0.json",
+      "config_sha256": "f9029ca8c8053871dae2cb520121886cf29b99f729f7365c6d04c75633a8d6cf"
+    }
+  },
+  "engine_binary_sha256": [
+    "95855d8e8357bb8283627d3e30c04f12020f33f96d2fee093a1e470a1775c74a"
+  ],
+  "raw_evidence": "kept on the benchmark host",
+  "suites": [
+    {
+      "name": "dev",
+      "sha256": "e6105ef9c37937ffa3d7ef4402439989c5af179c71204d9cb766a1864b8a3225",
+      "oracle_sha256": "ae03c137700ff299531575dd4395408e6e06f75bfc5833066e072d9b5c33c3ff"
+    },
+    {
+      "name": "guard",
+      "sha256": "cb564532dbdc33d77841cefb48c25aa10da0ee531e3623767af360f5c0ba7e98",
+      "oracle_sha256": "ee8a5bff7dee6a621dce8ba2f3d5cea2bfca5fea2b6d225f2adfa9d10c8542e3"
+    }
+  ],
+  "caps": [
+    16384
+  ],
+  "repeats": 1,
+  "sampling": {
+    "temperature": 0
+  },
+  "effort": "high",
+  "cells": {
+    "A@16384": {
+      "planned": 80,
+      "missing": 0,
+      "infra": 0,
+      "solved": 72,
+      "family_rates": {
+        "code_repair": 0.8333333333333334,
+        "guard": 1.0,
+        "instruction": 0.9166666666666666,
+        "long_context": 0.9166666666666666,
+        "math_logic": 0.6666666666666666,
+        "tools": 1.0
+      },
+      "seconds_per_solve": 14.41070553215276,
+      "busy_gpu_hours": 0.28821667656138894,
+      "solves_per_gpu_hour": 249.81205410806373,
+      "wall_p50": 6.964260910999656,
+      "wall_p95": 47.88375441700009,
+      "ttft_p50": 0.457857444000183,
+      "ttft_p95": 13.73522236700046,
+      "censored_timeouts": 0,
+      "length_stops": 1,
+      "length_stops_failed": 1,
+      "completion_tokens": 199424,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.8666666666666666
+    }
+  },
+  "elapsed_s": 588.8271633220002,
+  "telemetry": [
+    {
+      "gpu0": {
+        "samples": 603,
+        "peak_mem_mib": 23419.0,
+        "peak_w": 251.68,
+        "wh": 40.8663,
+        "coverage": 1.0,
+        "peak_c": 72.62,
+        "power_cap_frac": 0.962,
+        "thermal_or_hw_samples": 0
+      },
+      "gpu1": {
+        "samples": 603,
+        "peak_mem_mib": 23419.0,
+        "peak_w": 251.09,
+        "wh": 31.6317,
+        "coverage": 1.0,
+        "peak_c": 64.53,
+        "power_cap_frac": 0.731,
+        "thermal_or_hw_samples": 0
+      },
+      "host": {
+        "min_ram_avail_mib": 10146,
+        "max_swap_used_mib": 4617,
+        "read_mib": 27861,
+        "swapouts": 805992
+      }
+    }
+  ],
+  "telemetry_problems": []
+}

@@ -1,0 +1,228 @@
+{
+  "run_id": "20261213T114152Z-B05-y0lgd90k",
+  "stage": "B05",
+  "created": "2026-12-13T11:41:52.822364Z",
+  "host_id": "local",
+  "harness_sha256": "1659e932a52776e44686d05560767d44923f00a7b51c3fd9b11d68130cb3b137",
+  "git": [
+    {
+      "commit": "dcbea1b3d796a4aa0eeedc97ab13b7a748ac64cb",
+      "branch": "experiment/B04-local",
+      "dirty": true,
+      "diff_sha256": null
+    }
+  ],
+  "arms": {
+    "A": {
+      "name": "seppia-plain-think75",
+      "engine": "llama.cpp",
+      "config": "none",
+      "config_sha256": null
+    },
+    "B": {
+      "name": "seppia-hybrid-think75",
+      "engine": "llama.cpp",
+      "config": "none",
+      "config_sha256": null
+    }
+  },
+  "engine_binary_sha256": [
+    "46d065b26faecb12deece2eac26d1af1276e9ebbcc4332021b9c2117f5168059"
+  ],
+  "raw_evidence": "kept on the benchmark host",
+  "suites": [
+    {
+      "name": "dev",
+      "sha256": "e6105ef9c37937ffa3d7ef4402439989c5af179c71204d9cb766a1864b8a3225",
+      "oracle_sha256": "ae03c137700ff299531575dd4395408e6e06f75bfc5833066e072d9b5c33c3ff"
+    }
+  ],
+  "caps": [
+    16384
+  ],
+  "repeats": 1,
+  "sampling": {
+    "temperature": 0
+  },
+  "effort": "high",
+  "cells": {
+    "A@16384": {
+      "planned": 60,
+      "missing": 0,
+      "infra": 0,
+      "solved": 54,
+      "family_rates": {
+        "code_repair": 1.0,
+        "instruction": 0.9166666666666666,
+        "long_context": 0.9166666666666666,
+        "math_logic": 0.6666666666666666,
+        "tools": 1.0
+      },
+      "seconds_per_solve": 19.43121102079601,
+      "busy_gpu_hours": 0.2914761451972269,
+      "solves_per_gpu_hour": 185.26387455639286,
+      "wall_p50": 10.249731371997768,
+      "wall_p95": 78.87221924199912,
+      "ttft_p50": 0.09977676700145821,
+      "ttft_p95": 11.675093379999453,
+      "censored_timeouts": 0,
+      "length_stops": 0,
+      "length_stops_failed": 0,
+      "completion_tokens": 160764,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.9
+    },
+    "B@16384": {
+      "planned": 60,
+      "missing": 0,
+      "infra": 0,
+      "solved": 53,
+      "family_rates": {
+        "code_repair": 1.0,
+        "instruction": 0.8333333333333334,
+        "long_context": 0.9166666666666666,
+        "math_logic": 0.6666666666666666,
+        "tools": 1.0
+      },
+      "seconds_per_solve": 10.299187941037674,
+      "busy_gpu_hours": 0.1516290341755555,
+      "solves_per_gpu_hour": 349.5372788475115,
+      "wall_p50": 5.023444043999916,
+      "wall_p95": 31.116182416997617,
+      "ttft_p50": 0.09642286600137595,
+      "ttft_p95": 11.834237966002547,
+      "censored_timeouts": 0,
+      "length_stops": 0,
+      "length_stops_failed": 0,
+      "completion_tokens": 188548,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.8833333333333334
+    }
+  },
+  "arm_effect": {
+    "16384": {
+      "a": "A",
+      "b": "B",
+      "pairs": 60,
+      "unmatched": 0,
+      "inconclusive_pairs": 0,
+      "wins": 3,
+      "losses": 4,
+      "ties": 53,
+      "delta_macro": -0.016666666666666666,
+      "cost_ratio": 0.5300332506303955,
+      "family_delta": {
+        "code_repair": 0.0,
+        "instruction": -0.08333333333333333,
+        "long_context": 0.0,
+        "math_logic": 0.0,
+        "tools": 0.0
+      },
+      "delta_ci": [
+        -0.06666666666666667,
+        0.03333333333333334
+      ],
+      "cost_ci": [
+        0.45710597841808565,
+        0.6160487201331696
+      ],
+      "clusters": 27,
+      "bootstrap": 10000
+    }
+  },
+  "elapsed_s": 1612.6432966020002,
+  "telemetry": [
+    {
+      "gpu0": {
+        "samples": 1620,
+        "peak_mem_mib": 21311.0,
+        "peak_w": 252.3,
+        "wh": 111.5379,
+        "coverage": 1.0,
+        "peak_c": 73.41,
+        "power_cap_frac": 0.985,
+        "thermal_or_hw_samples": 0
+      },
+      "gpu1": {
+        "samples": 1620,
+        "peak_mem_mib": 23979.0,
+        "peak_w": 251.38,
+        "wh": 109.9654,
+        "coverage": 1.0,
+        "peak_c": 66.44,
+        "power_cap_frac": 0.969,
+        "thermal_or_hw_samples": 0
+      },
+      "host": {
+        "min_ram_avail_mib": 6809,
+        "max_swap_used_mib": 3015,
+        "read_mib": 118818,
+        "swapouts": 588182
+      }
+    }
+  ],
+  "telemetry_problems": [],
+  "engine_config": {
+    "seppia-plain-think75": {
+      "requested": {
+        "kv_format": "fp8",
+        "context": 262144,
+        "prefill_chunk": 2048,
+        "drafter": "none",
+        "dense": "int8"
+      },
+      "effective": [
+        {
+          "kv_format": "fp8",
+          "context": 262144,
+          "drafter": "none",
+          "prefill_chunk": 2048,
+          "dense": "int8",
+          "experts": "iq4_xs/q4_k",
+          "version": "v0.6.4",
+          "thinking_limit": "0.75 of max_tokens",
+          "ple": "ram-pinned"
+        }
+      ],
+      "unverified": [
+        "prefill_chunk",
+        "thinking_limit"
+      ],
+      "launches": 2,
+      "cpus": [
+        "0-7,16-23"
+      ]
+    },
+    "seppia-hybrid-think75": {
+      "requested": {
+        "kv_format": "fp8",
+        "context": 262144,
+        "prefill_chunk": 2048,
+        "drafter": "hybrid",
+        "dense": "int8"
+      },
+      "effective": [
+        {
+          "kv_format": "fp8",
+          "context": 262144,
+          "drafter": "hybrid",
+          "prefill_chunk": 2048,
+          "dense": "int8",
+          "experts": "iq4_xs/q4_k",
+          "version": "v0.6.4",
+          "thinking_limit": "0.75 of max_tokens",
+          "ple": "ram-pinned"
+        }
+      ],
+      "unverified": [
+        "prefill_chunk",
+        "thinking_limit"
+      ],
+      "launches": 1,
+      "cpus": [
+        "0-7,16-23"
+      ]
+    }
+  },
+  "config_problems": []
+}

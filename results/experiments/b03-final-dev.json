@@ -1,0 +1,241 @@
+{
+  "run_id": "20261213T072923Z-B03-cx2ak_ig",
+  "stage": "B03",
+  "created": "2026-12-13T07:29:23.539906Z",
+  "host_id": "local",
+  "harness_sha256": "8cac5f4c7bb25e1a036407118480538d1d3d5c79ccc3a153829c024fc1ccd4d5",
+  "git": [
+    {
+      "commit": "036d58c25874a6149ad7734d386ce646c9feaedf",
+      "branch": "experiment/B03-final",
+      "dirty": false,
+      "diff_sha256": null
+    }
+  ],
+  "arms": {
+    "A": {
+      "name": "strata-best-draft-split",
+      "engine": "strata",
+      "config": "coding-gpu0.json",
+      "config_sha256": "f9029ca8c8053871dae2cb520121886cf29b99f729f7365c6d04c75633a8d6cf",
+      "replace": {
+        "--prefill": 2048
+      }
+    },
+    "B": {
+      "name": "seppia-best-hybrid-split",
+      "engine": "llama.cpp",
+      "config": "none",
+      "config_sha256": null
+    }
+  },
+  "engine_binary_sha256": [
+    "46d065b26faecb12deece2eac26d1af1276e9ebbcc4332021b9c2117f5168059",
+    "95855d8e8357bb8283627d3e30c04f12020f33f96d2fee093a1e470a1775c74a"
+  ],
+  "raw_evidence": "kept on the benchmark host",
+  "suites": [
+    {
+      "name": "dev",
+      "sha256": "e6105ef9c37937ffa3d7ef4402439989c5af179c71204d9cb766a1864b8a3225",
+      "oracle_sha256": "ae03c137700ff299531575dd4395408e6e06f75bfc5833066e072d9b5c33c3ff"
+    },
+    {
+      "name": "guard",
+      "sha256": "cb564532dbdc33d77841cefb48c25aa10da0ee531e3623767af360f5c0ba7e98",
+      "oracle_sha256": "ee8a5bff7dee6a621dce8ba2f3d5cea2bfca5fea2b6d225f2adfa9d10c8542e3"
+    }
+  ],
+  "caps": [
+    16384
+  ],
+  "repeats": 3,
+  "sampling": {
+    "temperature": 0.6,
+    "top_p": 0.95
+  },
+  "effort": "high",
+  "cells": {
+    "A@16384": {
+      "planned": 240,
+      "missing": 0,
+      "infra": 0,
+      "solved": 214,
+      "family_rates": {
+        "code_repair": 0.9444444444444444,
+        "guard": 1.0,
+        "instruction": 0.8611111111111112,
+        "long_context": 0.9444444444444444,
+        "math_logic": 0.5277777777777778,
+        "tools": 1.0
+      },
+      "seconds_per_solve": 12.031757065528005,
+      "busy_gpu_hours": 0.7152302539983335,
+      "solves_per_gpu_hour": 299.20434545893613,
+      "wall_p50": 5.318339064999918,
+      "wall_p95": 44.03137391500013,
+      "ttft_p50": 0.21477457899982255,
+      "ttft_p95": 9.716672362999816,
+      "censored_timeouts": 0,
+      "length_stops": 0,
+      "length_stops_failed": 0,
+      "completion_tokens": 578862,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.8555555555555555
+    },
+    "B@16384": {
+      "planned": 240,
+      "missing": 0,
+      "infra": 0,
+      "solved": 204,
+      "family_rates": {
+        "code_repair": 0.8055555555555556,
+        "guard": 1.0,
+        "instruction": 0.8611111111111112,
+        "long_context": 0.8611111111111112,
+        "math_logic": 0.4722222222222222,
+        "tools": 1.0
+      },
+      "seconds_per_solve": 9.344851967833328,
+      "busy_gpu_hours": 0.5295502539019444,
+      "solves_per_gpu_hour": 385.2325600768651,
+      "wall_p50": 3.4768480520001503,
+      "wall_p95": 39.764464263000264,
+      "ttft_p50": 0.07457735799971488,
+      "ttft_p95": 5.94684488699977,
+      "censored_timeouts": 0,
+      "length_stops": 19,
+      "length_stops_failed": 19,
+      "completion_tokens": 640767,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.8
+    }
+  },
+  "arm_effect": {
+    "16384": {
+      "a": "A",
+      "b": "B",
+      "pairs": 240,
+      "unmatched": 0,
+      "inconclusive_pairs": 0,
+      "wins": 11,
+      "losses": 21,
+      "ties": 208,
+      "delta_macro": -0.0462962962962963,
+      "cost_ratio": 0.7766822349336752,
+      "family_delta": {
+        "code_repair": -0.1388888888888889,
+        "guard": 0.0,
+        "instruction": 0.0,
+        "long_context": -0.08333333333333333,
+        "math_logic": -0.05555555555555555,
+        "tools": 0.0
+      },
+      "delta_ci": [
+        -0.09006734006734007,
+        -0.004629629629629629
+      ],
+      "cost_ci": [
+        0.6724659434864192,
+        0.8841501432943606
+      ],
+      "clusters": 33,
+      "bootstrap": 10000
+    }
+  },
+  "elapsed_s": 2529.8209439300003,
+  "telemetry": [
+    {
+      "gpu0": {
+        "samples": 2541,
+        "peak_mem_mib": 23441.0,
+        "peak_w": 252.69,
+        "wh": 173.2935,
+        "coverage": 1.0,
+        "peak_c": 73.72,
+        "power_cap_frac": 0.968,
+        "thermal_or_hw_samples": 1
+      },
+      "gpu1": {
+        "samples": 2541,
+        "peak_mem_mib": 23443.0,
+        "peak_w": 253.46,
+        "wh": 145.8586,
+        "coverage": 1.0,
+        "peak_c": 66.56,
+        "power_cap_frac": 0.803,
+        "thermal_or_hw_samples": 1
+      },
+      "host": {
+        "min_ram_avail_mib": 12283,
+        "max_swap_used_mib": 3678,
+        "read_mib": 355666,
+        "swapouts": 621454
+      }
+    }
+  ],
+  "telemetry_problems": [],
+  "engine_config": {
+    "strata-best-draft-split": {
+      "requested": {
+        "kv_format": "k8v4",
+        "context": 262144,
+        "prefill_chunk": 2048,
+        "ple": "mmap",
+        "drafter": "dflash2"
+      },
+      "effective": [
+        {
+          "kv_format": "k8v4",
+          "context": 262144,
+          "prefill_chunk": 2048,
+          "version": "0.1.75.2",
+          "drafter": "dflash2",
+          "experts": "10240/10240 on gpu",
+          "ple": "mmap",
+          "thinking_limit": "3/4 of max_tokens"
+        }
+      ],
+      "unverified": [
+        "ple"
+      ],
+      "launches": 12,
+      "cpus": [
+        "0-7,16-23",
+        "8-15,24-31"
+      ]
+    },
+    "seppia-best-hybrid-split": {
+      "requested": {
+        "kv_format": "fp8",
+        "context": 262144,
+        "prefill_chunk": 2048,
+        "drafter": "hybrid",
+        "dense": "int8"
+      },
+      "effective": [
+        {
+          "kv_format": "fp8",
+          "context": 262144,
+          "drafter": "hybrid",
+          "prefill_chunk": 2048,
+          "dense": "int8",
+          "experts": "iq4_xs/q4_k",
+          "version": "v0.6.4",
+          "thinking_limit": "none",
+          "ple": "ram-pinned"
+        }
+      ],
+      "unverified": [
+        "prefill_chunk",
+        "thinking_limit"
+      ],
+      "launches": 6,
+      "cpus": [
+        "0-7,16-23",
+        "8-15,24-31"
+      ]
+    }
+  },
+  "config_problems": []
+}

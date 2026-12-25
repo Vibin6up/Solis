@@ -1,0 +1,46 @@
+{
+  "exe": "${HOME}/llm/src/Strata-main/build/strata",
+  "cwd": "${HOME}/llm/models/Qwen4-35B-A3B-Strata-Q6KXL",
+  "log": "${HOME}/Desktop/6upLabs/Building/logs/deep-2gpu-engine.log",
+  "tokenizer": "${HOME}/llm/models/Qwen4-35B-A3B-Strata-Q6KXL/pack-trunk40/tokenizer",
+  "model_name": "qwen4-35b-a3b",
+  "gpu": [0, 1],
+  "layer_split": "auto",
+  "sampling": {
+    "min_p": 0.01
+  },
+  "args": [
+    "--pack", "${HOME}/llm/models/Qwen4-35B-A3B-Strata-Q6KXL/pack-trunk40",
+    "--native", "${HOME}/llm/models/Qwen4-35B-A3B-Strata-Q6KXL/Qwen4-35B-A3B-UD-Q6_K_XL-trunk40.gguf",
+    "--ple-gguf", "${HOME}/llm/models/Qwen4-35B-A3B-GGUF/UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00002-of-00002.gguf",
+    "--ple-io", "ram",
+    "--kv", "int8",
+    "--max-context", "1048576",
+    "--rope-scaling", "yarn",
+    "--rope-scale", "4",
+    "--vram-reserve-mib", "128",
+    "--conversation-cache-mib", "8192",
+    "--expert-profile", "${HOME}/llm/models/Qwen4-35B-A3B-Strata/expert-profile-40x256.bin",
+    "--expert-cache", "10240",
+    "--draft", "dflash2",
+    "--draft-model", "${HOME}/llm/models/Qwen4-35B-A3B-Strata/DFlash2/dflash2-q4_0-sel4.pack",
+    "--draft-tap", "block-input",
+    "--draft-conf", "0.35",
+    "--mtp-draft-vocab", "${HOME}/llm/src/Strata-main/terminal/data/draft_vocab_en.bin",
+    "--spec", "8",
+    "--draft-cap", "64",
+    "--lookup-max-t", "64",
+    "--lookup-sizes", "16,32,48,64",
+    "--prefill", "1024",
+    "--df2-pipe-ctx",
+    "--vision",
+    "--serve"
+  ],
+  "vision": {
+    "exe": "${HOME}/llm/src/Strata-main/build-vision/bin/strata-vision",
+    "mmproj": "${HOME}/llm/models/Qwen4-35B-A3B-GGUF/mmproj-F16.gguf",
+    "model": "${HOME}/llm/models/Qwen4-35B-A3B-Strata-Q6KXL/Qwen4-35B-A3B-UD-Q6_K_XL-trunk40.gguf",
+    "gpu": false,
+    "threads": 8
+  }
+}

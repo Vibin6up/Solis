@@ -1,0 +1,123 @@
+{
+  "run_id": "20261213T124124Z-B07-hbd40t8y",
+  "stage": "B07",
+  "created": "2026-12-13T12:41:24.061309Z",
+  "host_id": "remote-0",
+  "harness_sha256": "1659e932a52776e44686d05560767d44923f00a7b51c3fd9b11d68130cb3b137",
+  "git": [
+    {
+      "commit": "70abe76817137c7948826a9e6079e5e87253f967",
+      "branch": "experiment/B05-drafters",
+      "dirty": false,
+      "diff_sha256": null
+    }
+  ],
+  "arms": {
+    "A": {
+      "name": "tablefree-seppia-matched",
+      "engine": "llama.cpp",
+      "config": "none",
+      "config_sha256": null
+    }
+  },
+  "engine_binary_sha256": [
+    "46d065b26faecb12deece2eac26d1af1276e9ebbcc4332021b9c2117f5168059"
+  ],
+  "raw_evidence": "kept on the benchmark host",
+  "suites": [
+    {
+      "name": "dev",
+      "sha256": "e6105ef9c37937ffa3d7ef4402439989c5af179c71204d9cb766a1864b8a3225",
+      "oracle_sha256": "ae03c137700ff299531575dd4395408e6e06f75bfc5833066e072d9b5c33c3ff"
+    }
+  ],
+  "caps": [
+    16384
+  ],
+  "repeats": 1,
+  "sampling": {
+    "temperature": 0
+  },
+  "effort": "high",
+  "cells": {
+    "A@16384": {
+      "planned": 60,
+      "missing": 0,
+      "infra": 0,
+      "solved": 45,
+      "family_rates": {
+        "code_repair": 0.75,
+        "instruction": 0.8333333333333334,
+        "long_context": 0.8333333333333334,
+        "math_logic": 0.4166666666666667,
+        "tools": 0.9166666666666666
+      },
+      "seconds_per_solve": 27.784727840088614,
+      "busy_gpu_hours": 0.3473129688580563,
+      "solves_per_gpu_hour": 129.56613784955175,
+      "wall_p50": 10.870830569001555,
+      "wall_p95": 95.70911615699879,
+      "ttft_p50": 0.09394213399718865,
+      "ttft_p95": 14.626742256998114,
+      "censored_timeouts": 0,
+      "length_stops": 7,
+      "length_stops_failed": 7,
+      "completion_tokens": 195402,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.75
+    }
+  },
+  "elapsed_s": 1250.9560432300023,
+  "telemetry": [
+    {
+      "remote-0": {
+        "samples": 1279,
+        "peak_mem_mib": 22208.0,
+        "peak_w": 267.32,
+        "wh": 92.5139,
+        "coverage": 0.9977,
+        "peak_c": 58.0,
+        "power_cap_frac": 0.978,
+        "thermal_or_hw_samples": 0
+      },
+      "host": {
+        "min_ram_avail_mib": 21754,
+        "max_swap_used_mib": 409,
+        "read_mib": 20603,
+        "swapouts": 0
+      }
+    }
+  ],
+  "telemetry_problems": [
+    "dropped samples on remote-0: 1 gaps, longest 2.9s"
+  ],
+  "engine_config": {
+    "tablefree-seppia-matched": {
+      "requested": {
+        "kv_format": "fp8",
+        "context": 152064,
+        "prefill_chunk": 512,
+        "drafter": "none",
+        "dense": "bf16"
+      },
+      "effective": [
+        {
+          "kv_format": "fp8",
+          "context": 152064,
+          "drafter": "none",
+          "prefill_chunk": 512,
+          "dense": "bf16",
+          "experts": "q5_k",
+          "version": "v0.6.4",
+          "thinking_limit": "none"
+        }
+      ],
+      "unverified": [
+        "prefill_chunk",
+        "thinking_limit"
+      ],
+      "launches": 1
+    }
+  },
+  "config_problems": []
+}

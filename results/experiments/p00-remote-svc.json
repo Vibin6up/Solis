@@ -1,0 +1,250 @@
+{
+ "note": "Ratios are second arm over first. Spread is (max - min) / median of the wider arm. Pairs run side by side, so each arm is measured beside the other.",
+ "raw_evidence": "kept on the benchmark host",
+ "pairs": {
+  "plain": {
+   "arms": [
+    "seppia-matched"
+   ],
+   "runs": [
+    "20261213T072111Z-P00-svc-svgbql28"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "seppia-matched": 0.2476,
+      "n": [
+       2
+      ],
+      "spread": 0.095
+     },
+     "cold_prefill_tok_s_server": {
+      "seppia-matched": 4314.7666,
+      "n": [
+       2
+      ],
+      "spread": 0.103
+     },
+     "cold_decode_tok_s_wall": {
+      "seppia-matched": 178.2402,
+      "n": [
+       2
+      ],
+      "spread": 0.013
+     },
+     "followup_ttft_s": {
+      "seppia-matched": 0.0559,
+      "n": [
+       2
+      ],
+      "spread": 0.057
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "seppia-matched": 3.3536,
+      "n": [
+       2
+      ],
+      "spread": 0.007
+     },
+     "cold_prefill_tok_s_server": {
+      "seppia-matched": 4835.3926,
+      "n": [
+       2
+      ],
+      "spread": 0.002
+     },
+     "cold_decode_tok_s_wall": {
+      "seppia-matched": 166.0566,
+      "n": [
+       2
+      ],
+      "spread": 0.016
+     },
+     "followup_ttft_s": {
+      "seppia-matched": 0.0637,
+      "n": [
+       2
+      ],
+      "spread": 0.197
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "seppia-matched": 13.9327,
+      "n": [
+       2
+      ],
+      "spread": 0.01
+     },
+     "cold_prefill_tok_s_server": {
+      "seppia-matched": 4719.998,
+      "n": [
+       2
+      ],
+      "spread": 0.009
+     },
+     "cold_decode_tok_s_wall": {
+      "seppia-matched": 162.0384,
+      "n": [
+       2
+      ],
+      "spread": 0.007
+     },
+     "followup_ttft_s": {
+      "seppia-matched": 0.0613,
+      "n": [
+       2
+      ],
+      "spread": 0.02
+     }
+    }
+   ],
+   "engine_config": {
+    "seppia-matched": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "drafter": "none",
+      "prefill_chunk": 512,
+      "dense": "bf16",
+      "experts": "iq4_xs/q4_k",
+      "version": "v0.6.4",
+      "thinking_limit": "none",
+      "ple": "ram-pinned"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "hybrid": {
+   "arms": [
+    "seppia-best-hybrid"
+   ],
+   "runs": [
+    "20261213T072518Z-P00-svc-j0rh3mhj"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "seppia-best-hybrid": 0.1829,
+      "n": [
+       2
+      ],
+      "spread": 0.03
+     },
+     "cold_prefill_tok_s_server": {
+      "seppia-best-hybrid": 5872.0957,
+      "n": [
+       2
+      ],
+      "spread": 0.038
+     },
+     "cold_decode_tok_s_wall": {
+      "seppia-best-hybrid": 327.1544,
+      "n": [
+       2
+      ],
+      "spread": 0.021
+     },
+     "followup_ttft_s": {
+      "seppia-best-hybrid": 0.0558,
+      "n": [
+       2
+      ],
+      "spread": 0.031
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "seppia-best-hybrid": 2.3324,
+      "n": [
+       2
+      ],
+      "spread": 0.003
+     },
+     "cold_prefill_tok_s_server": {
+      "seppia-best-hybrid": 6959.7071,
+      "n": [
+       2
+      ],
+      "spread": 0.008
+     },
+     "cold_decode_tok_s_wall": {
+      "seppia-best-hybrid": 277.1172,
+      "n": [
+       2
+      ],
+      "spread": 0.102
+     },
+     "followup_ttft_s": {
+      "seppia-best-hybrid": 0.0597,
+      "n": [
+       2
+      ],
+      "spread": 0.068
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "seppia-best-hybrid": 9.8754,
+      "n": [
+       2
+      ],
+      "spread": 0.005
+     },
+     "cold_prefill_tok_s_server": {
+      "seppia-best-hybrid": 6663.1833,
+      "n": [
+       2
+      ],
+      "spread": 0.006
+     },
+     "cold_decode_tok_s_wall": {
+      "seppia-best-hybrid": 265.9122,
+      "n": [
+       2
+      ],
+      "spread": 0.115
+     },
+     "followup_ttft_s": {
+      "seppia-best-hybrid": 0.067,
+      "n": [
+       2
+      ],
+      "spread": 0.124
+     }
+    }
+   ],
+   "engine_config": {
+    "seppia-best-hybrid": [
+     {
+      "kv_format": "fp8",
+      "context": 262144,
+      "drafter": "hybrid",
+      "prefill_chunk": 2048,
+      "dense": "int8",
+      "experts": "iq4_xs/q4_k",
+      "version": "v0.6.4",
+      "thinking_limit": "none",
+      "ple": "ram-pinned"
+     }
+    ]
+   },
+   "config_problems": []
+  }
+ }
+}

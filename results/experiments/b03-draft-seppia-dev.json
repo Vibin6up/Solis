@@ -1,0 +1,232 @@
+{
+  "run_id": "20261213T071025Z-B03-ogf9het3",
+  "stage": "B03",
+  "created": "2026-12-13T07:10:25.750757Z",
+  "host_id": "local",
+  "harness_sha256": "8cac5f4c7bb25e1a036407118480538d1d3d5c79ccc3a153829c024fc1ccd4d5",
+  "git": [
+    {
+      "commit": "a44ddba7f712d68857c1e481f59acd819d703cfb",
+      "branch": "main",
+      "dirty": false,
+      "diff_sha256": null
+    }
+  ],
+  "arms": {
+    "A": {
+      "name": "strata-best-draft",
+      "engine": "strata",
+      "config": "coding-gpu0.json",
+      "config_sha256": "f9029ca8c8053871dae2cb520121886cf29b99f729f7365c6d04c75633a8d6cf",
+      "replace": {
+        "--prefill": 2048
+      }
+    },
+    "B": {
+      "name": "seppia-best-hybrid",
+      "engine": "llama.cpp",
+      "config": "none",
+      "config_sha256": null
+    }
+  },
+  "engine_binary_sha256": [
+    "46d065b26faecb12deece2eac26d1af1276e9ebbcc4332021b9c2117f5168059",
+    "95855d8e8357bb8283627d3e30c04f12020f33f96d2fee093a1e470a1775c74a"
+  ],
+  "raw_evidence": "kept on the benchmark host",
+  "suites": [
+    {
+      "name": "dev",
+      "sha256": "e6105ef9c37937ffa3d7ef4402439989c5af179c71204d9cb766a1864b8a3225",
+      "oracle_sha256": "ae03c137700ff299531575dd4395408e6e06f75bfc5833066e072d9b5c33c3ff"
+    },
+    {
+      "name": "guard",
+      "sha256": "cb564532dbdc33d77841cefb48c25aa10da0ee531e3623767af360f5c0ba7e98",
+      "oracle_sha256": "ee8a5bff7dee6a621dce8ba2f3d5cea2bfca5fea2b6d225f2adfa9d10c8542e3"
+    }
+  ],
+  "caps": [
+    16384
+  ],
+  "repeats": 1,
+  "sampling": {
+    "temperature": 0
+  },
+  "effort": "high",
+  "cells": {
+    "A@16384": {
+      "planned": 80,
+      "missing": 0,
+      "infra": 0,
+      "solved": 72,
+      "family_rates": {
+        "code_repair": 0.9166666666666666,
+        "guard": 1.0,
+        "instruction": 0.9166666666666666,
+        "long_context": 1.0,
+        "math_logic": 0.5833333333333334,
+        "tools": 0.9166666666666666
+      },
+      "seconds_per_solve": 11.811130541486106,
+      "busy_gpu_hours": 0.23622513374194443,
+      "solves_per_gpu_hour": 304.7939855487765,
+      "wall_p50": 5.602624956999989,
+      "wall_p95": 44.02121768899997,
+      "ttft_p50": 0.36270545599995785,
+      "ttft_p95": 9.705734752999888,
+      "censored_timeouts": 0,
+      "length_stops": 0,
+      "length_stops_failed": 0,
+      "completion_tokens": 185281,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.8666666666666666
+    },
+    "B@16384": {
+      "planned": 80,
+      "missing": 0,
+      "infra": 0,
+      "solved": 72,
+      "family_rates": {
+        "code_repair": 1.0,
+        "guard": 1.0,
+        "instruction": 0.8333333333333334,
+        "long_context": 0.9166666666666666,
+        "math_logic": 0.5833333333333334,
+        "tools": 1.0
+      },
+      "seconds_per_solve": 8.394701629555549,
+      "busy_gpu_hours": 0.16789593248583318,
+      "solves_per_gpu_hour": 428.83707147625665,
+      "wall_p50": 3.39359750899996,
+      "wall_p95": 37.54769521600008,
+      "ttft_p50": 0.07351325899992389,
+      "ttft_p95": 5.887834446999932,
+      "censored_timeouts": 0,
+      "length_stops": 5,
+      "length_stops_failed": 5,
+      "completion_tokens": 215601,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.8666666666666666
+    }
+  },
+  "arm_effect": {
+    "16384": {
+      "a": "A",
+      "b": "B",
+      "pairs": 80,
+      "unmatched": 0,
+      "inconclusive_pairs": 0,
+      "wins": 3,
+      "losses": 3,
+      "ties": 74,
+      "delta_macro": 0.0,
+      "cost_ratio": 0.7107449706079793,
+      "family_delta": {
+        "code_repair": 0.08333333333333333,
+        "guard": 0.0,
+        "instruction": -0.08333333333333333,
+        "long_context": -0.08333333333333333,
+        "math_logic": 0.0,
+        "tools": 0.08333333333333333
+      },
+      "delta_ci": [
+        -0.06944444444444445,
+        0.06901709401709402
+      ],
+      "cost_ci": [
+        0.5769147805565794,
+        0.8658633696737831
+      ],
+      "clusters": 33,
+      "bootstrap": 10000
+    }
+  },
+  "elapsed_s": 966.3504181029999,
+  "telemetry": [
+    {
+      "gpu0": {
+        "samples": 979,
+        "peak_mem_mib": 23419.0,
+        "peak_w": 250.87,
+        "wh": 66.6246,
+        "coverage": 1.0,
+        "peak_c": 72.53,
+        "power_cap_frac": 0.965,
+        "thermal_or_hw_samples": 0
+      },
+      "gpu1": {
+        "samples": 979,
+        "peak_mem_mib": 23439.0,
+        "peak_w": 251.64,
+        "wh": 37.8645,
+        "coverage": 1.0,
+        "peak_c": 65.06,
+        "power_cap_frac": 0.516,
+        "thermal_or_hw_samples": 0
+      },
+      "host": {
+        "min_ram_avail_mib": 11416,
+        "max_swap_used_mib": 770,
+        "read_mib": 107628,
+        "swapouts": 190248
+      }
+    }
+  ],
+  "telemetry_problems": [],
+  "engine_config": {
+    "strata-best-draft": {
+      "requested": {
+        "kv_format": "k8v4",
+        "context": 262144,
+        "prefill_chunk": 2048,
+        "ple": "mmap",
+        "drafter": "dflash2"
+      },
+      "effective": [
+        {
+          "kv_format": "k8v4",
+          "context": 262144,
+          "prefill_chunk": 2048,
+          "version": "0.1.75.2",
+          "drafter": "dflash2",
+          "experts": "10240/10240 on gpu",
+          "ple": "mmap",
+          "thinking_limit": "3/4 of max_tokens"
+        }
+      ],
+      "unverified": [
+        "ple"
+      ],
+      "launches": 4
+    },
+    "seppia-best-hybrid": {
+      "requested": {
+        "kv_format": "fp8",
+        "context": 262144,
+        "prefill_chunk": 2048,
+        "drafter": "hybrid",
+        "dense": "int8"
+      },
+      "effective": [
+        {
+          "kv_format": "fp8",
+          "context": 262144,
+          "drafter": "hybrid",
+          "prefill_chunk": 2048,
+          "dense": "int8",
+          "experts": "iq4_xs/q4_k",
+          "version": "v0.6.4",
+          "thinking_limit": "none",
+          "ple": "ram-pinned"
+        }
+      ],
+      "unverified": [
+        "prefill_chunk",
+        "thinking_limit"
+      ],
+      "launches": 2
+    }
+  },
+  "config_problems": []
+}

@@ -1,0 +1,107 @@
+{
+  "run_id": "20261212T232043Z-B02-0vl39k12",
+  "stage": "B02",
+  "created": "2026-12-12T23:20:43.875720Z",
+  "harness_sha256": "daf05f57699ffe9a423fde70d3204216fa87bf8fb2594eb328cab97000619811",
+  "git": [
+    {
+      "commit": "ef0c7978bd11f34962c1e98ee3b08566a5325595",
+      "branch": "main",
+      "dirty": false,
+      "diff_sha256": null
+    }
+  ],
+  "arms": {
+    "A": {
+      "name": "deep-as-found",
+      "engine": "strata",
+      "config": "deep-2gpu.json",
+      "config_sha256": "94526a4b83a0315c86896656adb2daa3d356f158e2b4f47d8e9b17f17f9de855"
+    }
+  },
+  "engine_binary_sha256": [
+    "95855d8e8357bb8283627d3e30c04f12020f33f96d2fee093a1e470a1775c74a"
+  ],
+  "raw_evidence": "kept on the benchmark host",
+  "suites": [
+    {
+      "name": "dev",
+      "sha256": "e6105ef9c37937ffa3d7ef4402439989c5af179c71204d9cb766a1864b8a3225",
+      "oracle_sha256": "ae03c137700ff299531575dd4395408e6e06f75bfc5833066e072d9b5c33c3ff"
+    },
+    {
+      "name": "guard",
+      "sha256": "cb564532dbdc33d77841cefb48c25aa10da0ee531e3623767af360f5c0ba7e98",
+      "oracle_sha256": "ee8a5bff7dee6a621dce8ba2f3d5cea2bfca5fea2b6d225f2adfa9d10c8542e3"
+    }
+  ],
+  "caps": [
+    16384
+  ],
+  "repeats": 1,
+  "sampling": {
+    "temperature": 0
+  },
+  "effort": "high",
+  "cells": {
+    "A@16384": {
+      "planned": 80,
+      "missing": 0,
+      "infra": 0,
+      "solved": 69,
+      "family_rates": {
+        "code_repair": 1.0,
+        "guard": 1.0,
+        "instruction": 0.6666666666666666,
+        "long_context": 0.8333333333333334,
+        "math_logic": 0.5833333333333334,
+        "tools": 1.0
+      },
+      "seconds_per_solve": 10.958199494797041,
+      "busy_gpu_hours": 0.4200695293783378,
+      "solves_per_gpu_hour": 164.2585219216288,
+      "wall_p50": 4.982976428998882,
+      "wall_p95": 37.84450025299884,
+      "ttft_p50": 0.2662853380006709,
+      "ttft_p95": 7.572370385998511,
+      "censored_timeouts": 0,
+      "length_stops": 0,
+      "length_stops_failed": 0,
+      "completion_tokens": 187569,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.8166666666666667
+    }
+  },
+  "elapsed_s": 756.4375777879995,
+  "telemetry": [
+    {
+      "gpu0": {
+        "samples": 774,
+        "peak_mem_mib": 21991.0,
+        "peak_w": 251.96,
+        "wh": 52.1004,
+        "coverage": 1.0,
+        "peak_c": 72.69,
+        "power_cap_frac": 0.97,
+        "thermal_or_hw_samples": 0
+      },
+      "gpu1": {
+        "samples": 774,
+        "peak_mem_mib": 22997.0,
+        "peak_w": 250.84,
+        "wh": 52.4169,
+        "coverage": 1.0,
+        "peak_c": 65.31,
+        "power_cap_frac": 0.978,
+        "thermal_or_hw_samples": 0
+      },
+      "host": {
+        "min_ram_avail_mib": 20645,
+        "max_swap_used_mib": 2140,
+        "read_mib": 30835,
+        "swapouts": 3865
+      }
+    }
+  ],
+  "telemetry_problems": []
+}

@@ -1,0 +1,231 @@
+{
+  "run_id": "20261213T112758Z-B05-shlo9cq_",
+  "stage": "B05",
+  "created": "2026-12-13T11:27:58.113960Z",
+  "host_id": "remote-0",
+  "harness_sha256": "1659e932a52776e44686d05560767d44923f00a7b51c3fd9b11d68130cb3b137",
+  "git": [
+    {
+      "commit": "63ce205d1bc1d81e1f2513fb75b83d24c869a00a",
+      "branch": "experiment/B05-drafters",
+      "dirty": false,
+      "diff_sha256": null
+    }
+  ],
+  "arms": {
+    "A": {
+      "name": "stock-dflash2-152k",
+      "engine": "llama.cpp",
+      "config": "none",
+      "config_sha256": null
+    },
+    "B": {
+      "name": "stock-mtp-152k",
+      "engine": "llama.cpp",
+      "config": "none",
+      "config_sha256": null
+    }
+  },
+  "engine_binary_sha256": [
+    "46d065b26faecb12deece2eac26d1af1276e9ebbcc4332021b9c2117f5168059"
+  ],
+  "raw_evidence": "kept on the benchmark host",
+  "suites": [
+    {
+      "name": "dev",
+      "sha256": "e6105ef9c37937ffa3d7ef4402439989c5af179c71204d9cb766a1864b8a3225",
+      "oracle_sha256": "ae03c137700ff299531575dd4395408e6e06f75bfc5833066e072d9b5c33c3ff"
+    },
+    {
+      "name": "guard",
+      "sha256": "cb564532dbdc33d77841cefb48c25aa10da0ee531e3623767af360f5c0ba7e98",
+      "oracle_sha256": "ee8a5bff7dee6a621dce8ba2f3d5cea2bfca5fea2b6d225f2adfa9d10c8542e3"
+    }
+  ],
+  "caps": [
+    16384
+  ],
+  "repeats": 3,
+  "sampling": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.01
+  },
+  "effort": "high",
+  "cells": {
+    "A@16384": {
+      "planned": 240,
+      "missing": 0,
+      "infra": 0,
+      "solved": 212,
+      "family_rates": {
+        "code_repair": 0.9444444444444444,
+        "guard": 0.9833333333333333,
+        "instruction": 0.8333333333333334,
+        "long_context": 0.9166666666666666,
+        "math_logic": 0.6111111111111112,
+        "tools": 0.9444444444444444
+      },
+      "seconds_per_solve": 7.050119578603733,
+      "busy_gpu_hours": 0.415187347185837,
+      "solves_per_gpu_hour": 510.6128629327166,
+      "wall_p50": 3.171601797999756,
+      "wall_p95": 27.324923652999132,
+      "ttft_p50": 0.07460569099930581,
+      "ttft_p95": 5.405105507001281,
+      "censored_timeouts": 0,
+      "length_stops": 0,
+      "length_stops_failed": 0,
+      "completion_tokens": 524164,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.85
+    },
+    "B@16384": {
+      "planned": 240,
+      "missing": 0,
+      "infra": 0,
+      "solved": 208,
+      "family_rates": {
+        "code_repair": 0.8611111111111112,
+        "guard": 1.0,
+        "instruction": 0.8611111111111112,
+        "long_context": 0.8888888888888888,
+        "math_logic": 0.5,
+        "tools": 1.0
+      },
+      "seconds_per_solve": 11.647922743129865,
+      "busy_gpu_hours": 0.6730054628005625,
+      "solves_per_gpu_hour": 309.0613843377352,
+      "wall_p50": 4.268141235999792,
+      "wall_p95": 51.12243369800126,
+      "ttft_p50": 0.07496310699934838,
+      "ttft_p95": 5.56911349100119,
+      "censored_timeouts": 0,
+      "length_stops": 0,
+      "length_stops_failed": 0,
+      "completion_tokens": 569331,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.8222222222222222
+    }
+  },
+  "arm_effect": {
+    "16384": {
+      "a": "A",
+      "b": "B",
+      "pairs": 240,
+      "unmatched": 0,
+      "inconclusive_pairs": 0,
+      "wins": 13,
+      "losses": 17,
+      "ties": 210,
+      "delta_macro": -0.02037037037037037,
+      "cost_ratio": 1.6521596000271983,
+      "family_delta": {
+        "code_repair": -0.08333333333333333,
+        "guard": 0.016666666666666666,
+        "instruction": 0.027777777777777776,
+        "long_context": -0.027777777777777776,
+        "math_logic": -0.1111111111111111,
+        "tools": 0.05555555555555555
+      },
+      "delta_ci": [
+        -0.08164983164983165,
+        0.04117933723196881
+      ],
+      "cost_ci": [
+        1.4422617648019422,
+        1.8762294421082242
+      ],
+      "clusters": 33,
+      "bootstrap": 10000
+    }
+  },
+  "elapsed_s": 4244.756379626,
+  "telemetry": [
+    {
+      "remote-0": {
+        "samples": 4248,
+        "peak_mem_mib": 22409.0,
+        "peak_w": 268.86,
+        "wh": 292.5494,
+        "coverage": 0.988,
+        "peak_c": 59.0,
+        "power_cap_frac": 0.925,
+        "thermal_or_hw_samples": 0
+      },
+      "host": {
+        "min_ram_avail_mib": 14999,
+        "max_swap_used_mib": 413,
+        "read_mib": 179839,
+        "swapouts": 7391
+      }
+    }
+  ],
+  "telemetry_problems": [
+    "dropped samples on remote-0: 9 gaps, longest 6.1s"
+  ],
+  "engine_config": {
+    "stock-dflash2-152k": {
+      "requested": {
+        "kv_format": "fp8",
+        "context": 152064,
+        "prefill_chunk": 2048,
+        "drafter": "dflash2",
+        "dense": "int8"
+      },
+      "effective": [
+        {
+          "kv_format": "fp8",
+          "context": 152064,
+          "drafter": "dflash2",
+          "prefill_chunk": 2048,
+          "dense": "int8",
+          "experts": "iq4_xs/q4_k",
+          "version": "v0.6.4",
+          "thinking_limit": "0.75 of max_tokens",
+          "ple": "ram-pinned"
+        }
+      ],
+      "unverified": [
+        "prefill_chunk",
+        "thinking_limit"
+      ],
+      "launches": 6,
+      "cpus": [
+        "0-7,16-23"
+      ]
+    },
+    "stock-mtp-152k": {
+      "requested": {
+        "kv_format": "fp8",
+        "context": 152064,
+        "prefill_chunk": 2048,
+        "drafter": "mtp",
+        "dense": "int8"
+      },
+      "effective": [
+        {
+          "kv_format": "fp8",
+          "context": 152064,
+          "drafter": "mtp",
+          "prefill_chunk": 2048,
+          "dense": "int8",
+          "experts": "iq4_xs/q4_k",
+          "version": "v0.6.4",
+          "thinking_limit": "0.75 of max_tokens",
+          "ple": "ram-pinned"
+        }
+      ],
+      "unverified": [
+        "prefill_chunk",
+        "thinking_limit"
+      ],
+      "launches": 3,
+      "cpus": [
+        "0-7,16-23"
+      ]
+    }
+  },
+  "config_problems": []
+}

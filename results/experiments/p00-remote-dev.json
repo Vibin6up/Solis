@@ -1,0 +1,130 @@
+{
+  "run_id": "20261213T073948Z-P00-sfk3b5dg",
+  "stage": "P00",
+  "created": "2026-12-13T07:39:48.895928Z",
+  "host_id": "remote-0",
+  "harness_sha256": "65bc4018fe8c20b6082f7c716ac110f24766da0931746a0a960f5717acc4a6a4",
+  "git": [
+    {
+      "commit": "95e193221cb6a67d0342508f0bcf603c6858b047",
+      "branch": "feature/B04-specs",
+      "dirty": false,
+      "diff_sha256": null
+    }
+  ],
+  "arms": {
+    "A": {
+      "name": "seppia-matched",
+      "engine": "llama.cpp",
+      "config": "none",
+      "config_sha256": null
+    }
+  },
+  "engine_binary_sha256": [
+    "46d065b26faecb12deece2eac26d1af1276e9ebbcc4332021b9c2117f5168059"
+  ],
+  "raw_evidence": "kept on the benchmark host",
+  "suites": [
+    {
+      "name": "dev",
+      "sha256": "e6105ef9c37937ffa3d7ef4402439989c5af179c71204d9cb766a1864b8a3225",
+      "oracle_sha256": "ae03c137700ff299531575dd4395408e6e06f75bfc5833066e072d9b5c33c3ff"
+    },
+    {
+      "name": "guard",
+      "sha256": "cb564532dbdc33d77841cefb48c25aa10da0ee531e3623767af360f5c0ba7e98",
+      "oracle_sha256": "ee8a5bff7dee6a621dce8ba2f3d5cea2bfca5fea2b6d225f2adfa9d10c8542e3"
+    }
+  ],
+  "caps": [
+    16384
+  ],
+  "repeats": 1,
+  "sampling": {
+    "temperature": 0
+  },
+  "effort": "high",
+  "cells": {
+    "A@16384": {
+      "planned": 80,
+      "missing": 0,
+      "infra": 0,
+      "solved": 70,
+      "family_rates": {
+        "code_repair": 0.9166666666666666,
+        "guard": 1.0,
+        "instruction": 1.0,
+        "long_context": 0.9166666666666666,
+        "math_logic": 0.5,
+        "tools": 0.8333333333333334
+      },
+      "seconds_per_solve": 18.469844610714258,
+      "busy_gpu_hours": 0.3591409400572234,
+      "solves_per_gpu_hour": 194.90955274786162,
+      "wall_p50": 7.756388814999809,
+      "wall_p95": 95.85757601399928,
+      "ttft_p50": 0.07403215299927979,
+      "ttft_p95": 7.805784679998396,
+      "censored_timeouts": 0,
+      "length_stops": 6,
+      "length_stops_failed": 6,
+      "completion_tokens": 201680,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.8333333333333334
+    }
+  },
+  "elapsed_s": 1293.8231243539994,
+  "telemetry": [
+    {
+      "remote-0": {
+        "samples": 1334,
+        "peak_mem_mib": 21418.0,
+        "peak_w": 267.21,
+        "wh": 95.688,
+        "coverage": 0.9956,
+        "peak_c": 58.0,
+        "power_cap_frac": 0.97,
+        "thermal_or_hw_samples": 0
+      },
+      "host": {
+        "min_ram_avail_mib": 15192,
+        "max_swap_used_mib": 276,
+        "read_mib": 84600,
+        "swapouts": 16611
+      }
+    }
+  ],
+  "telemetry_problems": [
+    "dropped samples on remote-0: 1 gaps, longest 5.9s"
+  ],
+  "engine_config": {
+    "seppia-matched": {
+      "requested": {
+        "kv_format": "fp8",
+        "context": 152064,
+        "prefill_chunk": 512,
+        "drafter": "none",
+        "dense": "bf16"
+      },
+      "effective": [
+        {
+          "kv_format": "fp8",
+          "context": 152064,
+          "drafter": "none",
+          "prefill_chunk": 512,
+          "dense": "bf16",
+          "experts": "iq4_xs/q4_k",
+          "version": "v0.6.4",
+          "thinking_limit": "none",
+          "ple": "ram-pinned"
+        }
+      ],
+      "unverified": [
+        "prefill_chunk",
+        "thinking_limit"
+      ],
+      "launches": 1
+    }
+  },
+  "config_problems": []
+}

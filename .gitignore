@@ -1,0 +1,68 @@
+# The remote is public. tools/guard.py enforces the same rules on every commit and push.
+
+# Raw evidence: logs, telemetry, model outputs, server configs, leases
+/runs/
+/private/
+*.log
+telemetry*.csv
+attempts-*.jsonl
+events-*.jsonl
+grades.jsonl
+
+# Evaluation suites, builders and answer keys. The builders contain the answers.
+/suites/*
+!/suites/README.md
+!/suites/manifest.json
+*.oracle.jsonl
+confirm_*
+
+# Machine-specific originals. Sanitized copies live in results/baseline/.
+/baseline/
+/STATUS.md
+/arms/_*
+/arms/llamacpp-plain.json
+*.local.json
+
+# Third-party engines, builds, weights, downloads
+/engines/
+/downloads/
+build/
+*.gguf
+*.safetensors
+*.bin
+*.pack
+*.pt
+*.pth
+*.onnx
+*.o
+*.so
+
+# Secrets
+.env*
+*.pem
+*.key
+*.p12
+id_rsa*
+id_ed25519*
+credentials*
+secrets*
+
+# Runtime state, databases, caches, tools
+*.sqlite*
+*.db
+*.pid
+*.lock
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.claude/
+.vscode/
+.idea/
+.DS_Store
+*.swp
+
+# Lean 4 build artifacts
+.lake/
+lean/**/.lake/

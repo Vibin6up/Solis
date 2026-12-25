@@ -1,0 +1,156 @@
+{
+  "run_id": "20261212T222835Z-B02-plz43413",
+  "stage": "B02",
+  "created": "2026-12-12T22:28:35.284501Z",
+  "harness_sha256": "daf05f57699ffe9a423fde70d3204216fa87bf8fb2594eb328cab97000619811",
+  "git": [
+    {
+      "commit": "ef0c7978bd11f34962c1e98ee3b08566a5325595",
+      "branch": "main",
+      "dirty": false,
+      "diff_sha256": null
+    }
+  ],
+  "arms": {
+    "A": {
+      "name": "daily-as-found",
+      "engine": "strata",
+      "config": "chat-gpu0.json",
+      "config_sha256": "1808f67acf152129a351c06e67ad4b1ba29d37a9cd70d32e2ab0d01088d46264",
+      "replace": {
+        "--platonic-shm": "rsi_platonic_tap"
+      }
+    }
+  },
+  "engine_binary_sha256": [
+    "95855d8e8357bb8283627d3e30c04f12020f33f96d2fee093a1e470a1775c74a"
+  ],
+  "raw_evidence": "kept on the benchmark host",
+  "suites": [
+    {
+      "name": "legacy",
+      "sha256": "0290d56113fdf4c734f3fd8aca6f9145575146b6c9dd5f08ff1f24c18291d55a",
+      "oracle_sha256": "fd9eb5a72a1c9559abc6fda12061d63e0180764eaf70db199e095b6b9eaa2574"
+    }
+  ],
+  "caps": [
+    4096,
+    16384
+  ],
+  "repeats": 3,
+  "sampling": {
+    "temperature": 0
+  },
+  "effort": "high",
+  "cells": {
+    "A@4096": {
+      "planned": 30,
+      "missing": 0,
+      "infra": 0,
+      "solved": 15,
+      "family_rates": {
+        "legacy_code": 0.5,
+        "legacy_logic": 0.5,
+        "legacy_math": 0.5
+      },
+      "seconds_per_solve": 21.35716020946687,
+      "busy_gpu_hours": 0.08898937293860955,
+      "solves_per_gpu_hour": 168.5594527151904,
+      "wall_p50": 11.10861380300048,
+      "wall_p95": 15.22028790100012,
+      "ttft_p50": 0.1612643710013799,
+      "ttft_p95": 0.20520297700022638,
+      "censored_timeouts": 0,
+      "length_stops": 9,
+      "length_stops_failed": 9,
+      "completion_tokens": 102465,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.5
+    },
+    "A@16384": {
+      "planned": 30,
+      "missing": 0,
+      "infra": 0,
+      "solved": 18,
+      "family_rates": {
+        "legacy_code": 0.75,
+        "legacy_logic": 0.5,
+        "legacy_math": 0.5
+      },
+      "seconds_per_solve": 35.481885521333425,
+      "busy_gpu_hours": 0.1774110407180554,
+      "solves_per_gpu_hour": 101.45929998012863,
+      "wall_p50": 13.9387552040007,
+      "wall_p95": 50.23786222799936,
+      "ttft_p50": 0.1571079989989812,
+      "ttft_p95": 0.2101253729997552,
+      "censored_timeouts": 0,
+      "length_stops": 0,
+      "length_stops_failed": 0,
+      "completion_tokens": 203974,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.5833333333333334
+    }
+  },
+  "cap_effect": {
+    "A": {
+      "a": 4096,
+      "b": 16384,
+      "pairs": 30,
+      "unmatched": 0,
+      "inconclusive_pairs": 0,
+      "wins": 3,
+      "losses": 0,
+      "ties": 27,
+      "delta_macro": 0.08333333333333333,
+      "cost_ratio": 1.6613578384641965,
+      "family_delta": {
+        "legacy_code": 0.25,
+        "legacy_logic": 0.0,
+        "legacy_math": 0.0
+      },
+      "delta_ci": [
+        0.0,
+        0.25
+      ],
+      "cost_ci": [
+        0.8149756521666726,
+        2.5705308198257786
+      ],
+      "clusters": 10,
+      "bootstrap": 10000
+    }
+  },
+  "elapsed_s": 1014.2226562240003,
+  "telemetry": [
+    {
+      "gpu0": {
+        "samples": 1026,
+        "peak_mem_mib": 23309.0,
+        "peak_w": 251.07,
+        "wh": 69.2551,
+        "coverage": 1.0,
+        "peak_c": 70.78,
+        "power_cap_frac": 0.942,
+        "thermal_or_hw_samples": 0
+      },
+      "gpu1": {
+        "samples": 1026,
+        "peak_mem_mib": 11.0,
+        "peak_w": 20.01,
+        "wh": 4.1381,
+        "coverage": 1.0,
+        "peak_c": 27.47,
+        "power_cap_frac": 0.0,
+        "thermal_or_hw_samples": 0
+      },
+      "host": {
+        "min_ram_avail_mib": 30900,
+        "max_swap_used_mib": 1392,
+        "read_mib": 121552,
+        "swapouts": 1261
+      }
+    }
+  ],
+  "telemetry_problems": []
+}

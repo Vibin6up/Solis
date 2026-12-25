@@ -1,0 +1,181 @@
+{
+ "run_id": "20261213T181929Z-B08-edit-e2ozmdfy",
+ "tool_sha256": "f97288911971c86d80e819c94a8352e65dc6cdf3b1d5bae3a2cb970ad10d38a6",
+ "python": "3.14.4",
+ "files": [
+  "bisect",
+  "calendar",
+  "cmd",
+  "colorsys",
+  "contextlib",
+  "copy",
+  "csv",
+  "filecmp",
+  "getopt",
+  "graphlib",
+  "linecache",
+  "netrc",
+  "pprint",
+  "queue",
+  "sched",
+  "shelve"
+ ],
+ "seeds": [
+  2101,
+  2203
+ ],
+ "sampling": {
+  "temperature": 0.6,
+  "top_p": 0.95,
+  "top_k": 20,
+  "min_p": 0.01
+ },
+ "raw_evidence": "kept on the benchmark host",
+ "arms": {
+  "coding-as-found": {
+   "exact": "23 of 32",
+   "kinds": {
+    "other change": 8,
+    "name not replaced": 1
+   },
+   "deviating_files": [
+    "bisect (name not replaced, 1 lines)",
+    "bisect (other change, 1 lines)",
+    "contextlib (other change, 2 lines)",
+    "filecmp (other change, 3 lines)",
+    "getopt (other change, 1 lines)",
+    "queue (other change, 1 lines)"
+   ],
+   "tok_s": 819.5
+  },
+  "final-dflash2": {
+   "exact": "20 of 32",
+   "kinds": {
+    "name not replaced": 2,
+    "other change": 10
+   },
+   "deviating_files": [
+    "bisect (name not replaced, 1 lines)",
+    "calendar (other change, 2 lines)",
+    "colorsys (other change, 1 lines)",
+    "contextlib (other change, 3 lines)",
+    "filecmp (other change, 3 lines)",
+    "getopt (other change, 1 lines)",
+    "queue (other change, 1 lines)"
+   ],
+   "tok_s": 489.4
+  },
+  "final-hybrid-draft4": {
+   "exact": "22 of 32",
+   "kinds": {
+    "name not replaced": 1,
+    "other change": 9
+   },
+   "deviating_files": [
+    "bisect (name not replaced, 1 lines)",
+    "bisect (other change, 1 lines)",
+    "calendar (other change, 2 lines)",
+    "contextlib (other change, 3 lines)",
+    "contextlib (other change, 5 lines)",
+    "filecmp (other change, 3 lines)",
+    "getopt (other change, 1 lines)",
+    "queue (other change, 1 lines)"
+   ],
+   "tok_s": 557.6
+  },
+  "final-hybrid": {
+   "exact": "16 of 32",
+   "kinds": {
+    "name not replaced": 1,
+    "other change": 13,
+    "lines repeated": 2
+   },
+   "deviating_files": [
+    "bisect (name not replaced, 1 lines)",
+    "bisect (other change, 1 lines)",
+    "calendar (lines repeated, 2 lines)",
+    "calendar (other change, 9 lines)",
+    "colorsys (other change, 1 lines)",
+    "contextlib (other change, 2 lines)",
+    "contextlib (other change, 5 lines)",
+    "csv (other change, 3 lines)",
+    "filecmp (other change, 3 lines)",
+    "getopt (other change, 2 lines)",
+    "netrc (lines repeated, 1 lines)",
+    "queue (other change, 1 lines)"
+   ],
+   "tok_s": 1577.3
+  },
+  "final-plain": {
+   "exact": "19 of 32",
+   "kinds": {
+    "name not replaced": 1,
+    "other change": 12
+   },
+   "deviating_files": [
+    "bisect (name not replaced, 1 lines)",
+    "bisect (other change, 1 lines)",
+    "calendar (other change, 2 lines)",
+    "colorsys (other change, 1 lines)",
+    "contextlib (other change, 4 lines)",
+    "csv (other change, 2 lines)",
+    "filecmp (other change, 3 lines)",
+    "getopt (other change, 1 lines)",
+    "queue (other change, 1 lines)"
+   ],
+   "tok_s": 166.9
+  }
+ },
+ "pairs": {
+  "coding-as-found / final-dflash2": {
+   "only_first_exact": 3,
+   "only_second_exact": 0,
+   "n": 32
+  },
+  "coding-as-found / final-hybrid": {
+   "only_first_exact": 7,
+   "only_second_exact": 0,
+   "n": 32
+  },
+  "coding-as-found / final-hybrid-draft4": {
+   "only_first_exact": 1,
+   "only_second_exact": 0,
+   "n": 32
+  },
+  "coding-as-found / final-plain": {
+   "only_first_exact": 4,
+   "only_second_exact": 0,
+   "n": 32
+  },
+  "final-dflash2 / final-hybrid": {
+   "only_first_exact": 5,
+   "only_second_exact": 1,
+   "n": 32
+  },
+  "final-dflash2 / final-hybrid-draft4": {
+   "only_first_exact": 0,
+   "only_second_exact": 2,
+   "n": 32
+  },
+  "final-dflash2 / final-plain": {
+   "only_first_exact": 2,
+   "only_second_exact": 1,
+   "n": 32
+  },
+  "final-hybrid / final-hybrid-draft4": {
+   "only_first_exact": 0,
+   "only_second_exact": 6,
+   "n": 32
+  },
+  "final-hybrid / final-plain": {
+   "only_first_exact": 0,
+   "only_second_exact": 3,
+   "n": 32
+  },
+  "final-hybrid-draft4 / final-plain": {
+   "only_first_exact": 3,
+   "only_second_exact": 0,
+   "n": 32
+  }
+ }
+}

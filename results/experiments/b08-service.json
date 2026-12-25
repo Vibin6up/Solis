@@ -1,0 +1,526 @@
+{
+ "note": "Ratios are second arm over first. Spread is (max - min) / median of the wider arm. Pairs run side by side, so each arm is measured beside the other.",
+ "raw_evidence": "kept on the benchmark host",
+ "pairs": {
+  "coding": {
+   "arms": [
+    "coding-as-found",
+    "final-hybrid-draft7-toolgrammar"
+   ],
+   "runs": [
+    "20261214T095331Z-B08-svc-5n9ow6to",
+    "20261214T100900Z-B08-svc-l80tidt6"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "coding-as-found": 0.4376,
+      "final-hybrid-draft7-toolgrammar": 0.1817,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.376,
+      "ratio": 0.415
+     },
+     "cold_prefill_tok_s_server": {
+      "coding-as-found": 2496.3,
+      "final-hybrid-draft7-toolgrammar": 5942.828,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.269,
+      "ratio": 2.381
+     },
+     "cold_decode_tok_s_wall": {
+      "coding-as-found": 212.3246,
+      "final-hybrid-draft7-toolgrammar": 311.6563,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.113,
+      "ratio": 1.468
+     },
+     "followup_ttft_s": {
+      "coding-as-found": 0.1988,
+      "final-hybrid-draft7-toolgrammar": 0.0508,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 1.413,
+      "ratio": 0.256
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "coding-as-found": 5.8093,
+      "final-hybrid-draft7-toolgrammar": 2.5019,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.065,
+      "ratio": 0.431
+     },
+     "cold_prefill_tok_s_server": {
+      "coding-as-found": 2801.55,
+      "final-hybrid-draft7-toolgrammar": 6500.2438,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.06,
+      "ratio": 2.32
+     },
+     "cold_decode_tok_s_wall": {
+      "coding-as-found": 212.3118,
+      "final-hybrid-draft7-toolgrammar": 277.7455,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.124,
+      "ratio": 1.308
+     },
+     "followup_ttft_s": {
+      "coding-as-found": 0.1096,
+      "final-hybrid-draft7-toolgrammar": 0.0503,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 2.6,
+      "ratio": 0.459
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "coding-as-found": 23.9896,
+      "final-hybrid-draft7-toolgrammar": 10.653,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.036,
+      "ratio": 0.444
+     },
+     "cold_prefill_tok_s_server": {
+      "coding-as-found": 2751.0,
+      "final-hybrid-draft7-toolgrammar": 6190.939,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.041,
+      "ratio": 2.25
+     },
+     "cold_decode_tok_s_wall": {
+      "coding-as-found": 191.8666,
+      "final-hybrid-draft7-toolgrammar": 260.2881,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.088,
+      "ratio": 1.357
+     },
+     "followup_ttft_s": {
+      "coding-as-found": 0.0949,
+      "final-hybrid-draft7-toolgrammar": 0.0506,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.162,
+      "ratio": 0.532
+     }
+    },
+    {
+     "target_tokens": 128000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "coding-as-found": 50.9972,
+      "final-hybrid-draft7-toolgrammar": 22.2726,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.029,
+      "ratio": 0.437
+     },
+     "cold_prefill_tok_s_server": {
+      "coding-as-found": 2602.1,
+      "final-hybrid-draft7-toolgrammar": 5953.4426,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.033,
+      "ratio": 2.288
+     },
+     "cold_decode_tok_s_wall": {
+      "coding-as-found": 192.8723,
+      "final-hybrid-draft7-toolgrammar": 246.6342,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.079,
+      "ratio": 1.279
+     },
+     "followup_ttft_s": {
+      "coding-as-found": 0.1069,
+      "final-hybrid-draft7-toolgrammar": 0.0527,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.16,
+      "ratio": 0.493
+     }
+    },
+    {
+     "target_tokens": 248000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "coding-as-found": 108.4807,
+      "final-hybrid-draft7-toolgrammar": 45.54,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.03,
+      "ratio": 0.42
+     },
+     "cold_prefill_tok_s_server": {
+      "coding-as-found": 2374.75,
+      "final-hybrid-draft7-toolgrammar": 5656.8137,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.035,
+      "ratio": 2.382
+     },
+     "cold_decode_tok_s_wall": {
+      "coding-as-found": 173.6369,
+      "final-hybrid-draft7-toolgrammar": 242.5752,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.176,
+      "ratio": 1.397
+     },
+     "followup_ttft_s": {
+      "coding-as-found": 0.1269,
+      "final-hybrid-draft7-toolgrammar": 0.0551,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.071,
+      "ratio": 0.434
+     }
+    }
+   ],
+   "engine_config": {
+    "coding-as-found": [
+     {
+      "kv_format": "k8v4",
+      "context": 262144,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "dflash2",
+      "experts": "10240/10240 on gpu",
+      "ple": "mmap",
+      "thinking_limit": "3/4 of max_tokens"
+     }
+    ],
+    "final-hybrid-draft7-toolgrammar": [
+     {
+      "kv_format": "fp8",
+      "context": 262144,
+      "drafter": "hybrid",
+      "prefill_chunk": 2048,
+      "dense": "int8",
+      "experts": "iq4_xs/q4_k",
+      "version": "v0.6.4",
+      "thinking_limit": "0.75 of max_tokens",
+      "ple": "ram-pinned"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "daily": {
+   "arms": [
+    "daily-as-found",
+    "final-hybrid-draft7-toolgrammar"
+   ],
+   "runs": [
+    "20261214T102418Z-B08-svc-ku5z7sor",
+    "20261214T103913Z-B08-svc-35nngmho"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "daily-as-found": 0.7162,
+      "final-hybrid-draft7-toolgrammar": 0.1834,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.56,
+      "ratio": 0.256
+     },
+     "cold_prefill_tok_s_server": {
+      "daily-as-found": 1628.65,
+      "final-hybrid-draft7-toolgrammar": 5861.5709,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.619,
+      "ratio": 3.599
+     },
+     "cold_decode_tok_s_wall": {
+      "daily-as-found": 228.0912,
+      "final-hybrid-draft7-toolgrammar": 313.5128,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.07,
+      "ratio": 1.375
+     },
+     "followup_ttft_s": {
+      "daily-as-found": 0.287,
+      "final-hybrid-draft7-toolgrammar": 0.0615,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.745,
+      "ratio": 0.214
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "daily-as-found": 4.7164,
+      "final-hybrid-draft7-toolgrammar": 2.51,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.042,
+      "ratio": 0.532
+     },
+     "cold_prefill_tok_s_server": {
+      "daily-as-found": 3451.2,
+      "final-hybrid-draft7-toolgrammar": 6470.9207,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.041,
+      "ratio": 1.875
+     },
+     "cold_decode_tok_s_wall": {
+      "daily-as-found": 211.8621,
+      "final-hybrid-draft7-toolgrammar": 281.9922,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.344,
+      "ratio": 1.331
+     },
+     "followup_ttft_s": {
+      "daily-as-found": 0.0894,
+      "final-hybrid-draft7-toolgrammar": 0.0553,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 2.906,
+      "ratio": 0.619
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "daily-as-found": 19.8076,
+      "final-hybrid-draft7-toolgrammar": 10.6829,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.045,
+      "ratio": 0.539
+     },
+     "cold_prefill_tok_s_server": {
+      "daily-as-found": 3333.3,
+      "final-hybrid-draft7-toolgrammar": 6173.7026,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.044,
+      "ratio": 1.852
+     },
+     "cold_decode_tok_s_wall": {
+      "daily-as-found": 203.0819,
+      "final-hybrid-draft7-toolgrammar": 252.3687,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.115,
+      "ratio": 1.243
+     },
+     "followup_ttft_s": {
+      "daily-as-found": 0.0956,
+      "final-hybrid-draft7-toolgrammar": 0.0546,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.166,
+      "ratio": 0.571
+     }
+    },
+    {
+     "target_tokens": 128000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "daily-as-found": 50.2419,
+      "final-hybrid-draft7-toolgrammar": 22.2898,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.034,
+      "ratio": 0.444
+     },
+     "cold_prefill_tok_s_server": {
+      "daily-as-found": 2638.5,
+      "final-hybrid-draft7-toolgrammar": 5943.5939,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.033,
+      "ratio": 2.253
+     },
+     "cold_decode_tok_s_wall": {
+      "daily-as-found": 198.1614,
+      "final-hybrid-draft7-toolgrammar": 258.0309,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.064,
+      "ratio": 1.302
+     },
+     "followup_ttft_s": {
+      "daily-as-found": 0.1084,
+      "final-hybrid-draft7-toolgrammar": 0.054,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.088,
+      "ratio": 0.498
+     }
+    },
+    {
+     "target_tokens": 248000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "daily-as-found": 105.3363,
+      "final-hybrid-draft7-toolgrammar": 45.5999,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.034,
+      "ratio": 0.433
+     },
+     "cold_prefill_tok_s_server": {
+      "daily-as-found": 2444.0,
+      "final-hybrid-draft7-toolgrammar": 5642.6863,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.033,
+      "ratio": 2.309
+     },
+     "cold_decode_tok_s_wall": {
+      "daily-as-found": 179.0853,
+      "final-hybrid-draft7-toolgrammar": 248.011,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.082,
+      "ratio": 1.385
+     },
+     "followup_ttft_s": {
+      "daily-as-found": 0.1271,
+      "final-hybrid-draft7-toolgrammar": 0.0567,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.044,
+      "ratio": 0.446
+     }
+    }
+   ],
+   "engine_config": {
+    "daily-as-found": [
+     {
+      "kv_format": "k8v4",
+      "context": 262144,
+      "prefill_chunk": 1024,
+      "version": "0.1.75.2",
+      "drafter": "dflash2",
+      "experts": "10240/10240 on gpu",
+      "ple": "ram-unlocked",
+      "thinking_limit": "3/4 of max_tokens"
+     }
+    ],
+    "final-hybrid-draft7-toolgrammar": [
+     {
+      "kv_format": "fp8",
+      "context": 262144,
+      "drafter": "hybrid",
+      "prefill_chunk": 2048,
+      "dense": "int8",
+      "experts": "iq4_xs/q4_k",
+      "version": "v0.6.4",
+      "thinking_limit": "0.75 of max_tokens",
+      "ple": "ram-pinned"
+     }
+    ]
+   },
+   "config_problems": []
+  }
+ }
+}

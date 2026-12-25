@@ -1,0 +1,2066 @@
+{
+ "note": "Ratios are second arm over first. Spread is (max - min) / median of the wider arm. Pairs run side by side, so each arm is measured beside the other.",
+ "raw_evidence": "kept on the benchmark host",
+ "pairs": {
+  "engine": {
+   "arms": [
+    "strata-matched-ram",
+    "seppia-matched"
+   ],
+   "runs": [
+    "20261213T035723Z-B03-svc-fxwrwmt6",
+    "20261213T040145Z-B03-svc-fb11y3ww"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 0.6324,
+      "seppia-matched": 0.246,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.23,
+      "ratio": 0.389
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1702.35,
+      "seppia-matched": 4335.7047,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.288,
+      "ratio": 2.547
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 168.3676,
+      "seppia-matched": 175.852,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.048,
+      "ratio": 1.044
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1298,
+      "seppia-matched": 0.0636,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.555,
+      "ratio": 0.49
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 6.6215,
+      "seppia-matched": 3.5045,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.061,
+      "ratio": 0.529
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 2451.75,
+      "seppia-matched": 4631.1945,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.063,
+      "ratio": 1.889
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 159.3013,
+      "seppia-matched": 167.2968,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.038,
+      "ratio": 1.05
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1431,
+      "seppia-matched": 0.0561,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.2,
+      "ratio": 0.392
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 27.652,
+      "seppia-matched": 14.6885,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.055,
+      "ratio": 0.531
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 2383.3,
+      "seppia-matched": 4485.8395,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.058,
+      "ratio": 1.882
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 150.7914,
+      "seppia-matched": 161.2633,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.025,
+      "ratio": 1.069
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1565,
+      "seppia-matched": 0.054,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.135,
+      "ratio": 0.345
+     }
+    }
+   ],
+   "engine_config": {
+    "strata-matched-ram": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "ram-unlocked",
+      "thinking_limit": "none"
+     }
+    ],
+    "seppia-matched": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "drafter": "none",
+      "prefill_chunk": 512,
+      "dense": "bf16",
+      "experts": "iq4_xs/q4_k",
+      "version": "v0.6.4",
+      "thinking_limit": "none",
+      "ple": "ram-pinned"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "llamacpp-engine": {
+   "arms": [
+    "llamacpp-fp16",
+    "strata-fp16"
+   ],
+   "runs": [
+    "20261213T040604Z-B03-svc-9pzihjum",
+    "20261213T041037Z-B03-svc-cfczoyjl"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "llamacpp-fp16": 0.5938,
+      "strata-fp16": 0.7102,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 1.243,
+      "ratio": 1.196
+     },
+     "cold_prefill_tok_s_server": {
+      "llamacpp-fp16": 2696.3625,
+      "strata-fp16": 1538.15,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.635,
+      "ratio": 0.57
+     },
+     "cold_decode_tok_s_wall": {
+      "llamacpp-fp16": 113.2364,
+      "strata-fp16": 165.99,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.037,
+      "ratio": 1.466
+     },
+     "followup_ttft_s": {
+      "llamacpp-fp16": 0.0973,
+      "strata-fp16": 0.1319,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.344,
+      "ratio": 1.356
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "llamacpp-fp16": 4.9405,
+      "strata-fp16": 6.3688,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.064,
+      "ratio": 1.289
+     },
+     "cold_prefill_tok_s_server": {
+      "llamacpp-fp16": 3293.4888,
+      "strata-fp16": 2549.1,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.062,
+      "ratio": 0.774
+     },
+     "cold_decode_tok_s_wall": {
+      "llamacpp-fp16": 110.9821,
+      "strata-fp16": 158.4653,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.018,
+      "ratio": 1.428
+     },
+     "followup_ttft_s": {
+      "llamacpp-fp16": 0.1114,
+      "strata-fp16": 0.1476,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.261,
+      "ratio": 1.324
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "llamacpp-fp16": 21.8522,
+      "strata-fp16": 26.9503,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.033,
+      "ratio": 1.233
+     },
+     "cold_prefill_tok_s_server": {
+      "llamacpp-fp16": 3026.8995,
+      "strata-fp16": 2447.3,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.034,
+      "ratio": 0.809
+     },
+     "cold_decode_tok_s_wall": {
+      "llamacpp-fp16": 103.8429,
+      "strata-fp16": 150.6821,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.026,
+      "ratio": 1.451
+     },
+     "followup_ttft_s": {
+      "llamacpp-fp16": 0.111,
+      "strata-fp16": 0.1581,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.137,
+      "ratio": 1.425
+     }
+    }
+   ],
+   "engine_config": {
+    "llamacpp-fp16": [
+     {
+      "kv_format": "fp16",
+      "context": 152064,
+      "prefill_chunk": 512,
+      "ple": "mmap",
+      "experts": "42/42 layers on gpu",
+      "drafter": "none",
+      "version": "b1-2ed8d09",
+      "thinking_limit": "none"
+     }
+    ],
+    "strata-fp16": [
+     {
+      "kv_format": "fp16",
+      "context": 152064,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "mmap",
+      "thinking_limit": "none"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "strata-chunk1024": {
+   "arms": [
+    "strata-matched-ram",
+    "strata-ram-1024"
+   ],
+   "runs": [
+    "20261213T041504Z-B03-svc-htu158hw",
+    "20261213T042006Z-B03-svc-slltmrw6"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 0.9408,
+      "strata-ram-1024": 0.953,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.631,
+      "ratio": 1.013
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1266.9,
+      "strata-ram-1024": 1160.45,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.646,
+      "ratio": 0.916
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 142.3972,
+      "strata-ram-1024": 143.794,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.149,
+      "ratio": 1.01
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1759,
+      "strata-ram-1024": 0.1786,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.194,
+      "ratio": 1.016
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 8.2747,
+      "strata-ram-1024": 6.008,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.118,
+      "ratio": 0.726
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1959.25,
+      "strata-ram-1024": 2703.1,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.116,
+      "ratio": 1.38
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 143.0386,
+      "strata-ram-1024": 142.2409,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.058,
+      "ratio": 0.994
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1992,
+      "strata-ram-1024": 0.2001,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.129,
+      "ratio": 1.004
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 35.1155,
+      "strata-ram-1024": 24.5933,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.041,
+      "ratio": 0.7
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1876.5,
+      "strata-ram-1024": 2682.55,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.043,
+      "ratio": 1.43
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 140.7472,
+      "strata-ram-1024": 139.1482,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.036,
+      "ratio": 0.989
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1861,
+      "strata-ram-1024": 0.214,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.325,
+      "ratio": 1.15
+     }
+    }
+   ],
+   "engine_config": {
+    "strata-matched-ram": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "ram-unlocked",
+      "thinking_limit": "none"
+     }
+    ],
+    "strata-ram-1024": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "prefill_chunk": 1024,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "ram-unlocked",
+      "thinking_limit": "none"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "strata-chunk2048": {
+   "arms": [
+    "strata-matched-ram",
+    "strata-ram-2048"
+   ],
+   "runs": [
+    "20261213T042502Z-B03-svc-dvd1hjxi",
+    "20261213T043001Z-B03-svc-ke9hgrkr"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 0.927,
+      "strata-ram-2048": 0.6855,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.583,
+      "ratio": 0.739
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1223.7,
+      "strata-ram-2048": 1710.15,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.687,
+      "ratio": 1.398
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 149.0257,
+      "strata-ram-2048": 150.647,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.111,
+      "ratio": 1.011
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1843,
+      "strata-ram-2048": 0.1855,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.108,
+      "ratio": 1.006
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 8.1366,
+      "strata-ram-2048": 5.3039,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.059,
+      "ratio": 0.652
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1996.45,
+      "strata-ram-2048": 3062.2,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.062,
+      "ratio": 1.534
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 146.346,
+      "strata-ram-2048": 145.5876,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.046,
+      "ratio": 0.995
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1962,
+      "strata-ram-2048": 0.1923,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.18,
+      "ratio": 0.98
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 34.7435,
+      "strata-ram-2048": 22.0975,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.05,
+      "ratio": 0.636
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1898.25,
+      "strata-ram-2048": 2989.25,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.05,
+      "ratio": 1.575
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 145.1769,
+      "strata-ram-2048": 140.3918,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.072,
+      "ratio": 0.967
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1868,
+      "strata-ram-2048": 0.2087,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.338,
+      "ratio": 1.117
+     }
+    }
+   ],
+   "engine_config": {
+    "strata-matched-ram": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "ram-unlocked",
+      "thinking_limit": "none"
+     }
+    ],
+    "strata-ram-2048": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "prefill_chunk": 2048,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "ram-unlocked",
+      "thinking_limit": "none"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "strata-table": {
+   "arms": [
+    "strata-matched",
+    "strata-matched-ram"
+   ],
+   "runs": [
+    "20261213T043453Z-B03-svc-3rn9hesu",
+    "20261213T044011Z-B03-svc-lfx733lu"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched": 0.8631,
+      "strata-matched-ram": 1.1345,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.803,
+      "ratio": 1.314
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched": 1421.3,
+      "strata-matched-ram": 938.9,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.86,
+      "ratio": 0.661
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched": 158.5541,
+      "strata-matched-ram": 156.7888,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.093,
+      "ratio": 0.989
+     },
+     "followup_ttft_s": {
+      "strata-matched": 0.1806,
+      "strata-matched-ram": 0.1753,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.128,
+      "ratio": 0.971
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched": 8.7728,
+      "strata-matched-ram": 8.5246,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.245,
+      "ratio": 0.972
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched": 1849.8,
+      "strata-matched-ram": 1906.0,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.205,
+      "ratio": 1.03
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched": 144.6367,
+      "strata-matched-ram": 147.3097,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.074,
+      "ratio": 1.018
+     },
+     "followup_ttft_s": {
+      "strata-matched": 0.201,
+      "strata-matched-ram": 0.1974,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.175,
+      "ratio": 0.982
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched": 36.5425,
+      "strata-matched-ram": 36.6604,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.028,
+      "ratio": 1.003
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched": 1806.75,
+      "strata-matched-ram": 1797.35,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.03,
+      "ratio": 0.995
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched": 139.2046,
+      "strata-matched-ram": 140.1623,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.044,
+      "ratio": 1.007
+     },
+     "followup_ttft_s": {
+      "strata-matched": 0.2231,
+      "strata-matched-ram": 0.2121,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.084,
+      "ratio": 0.951
+     }
+    }
+   ],
+   "engine_config": {
+    "strata-matched": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "mmap",
+      "thinking_limit": "none"
+     }
+    ],
+    "strata-matched-ram": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "ram-unlocked",
+      "thinking_limit": "none"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "strata-context": {
+   "arms": [
+    "strata-matched-ram",
+    "strata-ram-262144"
+   ],
+   "runs": [
+    "20261213T044525Z-B03-svc-lh2zt16t",
+    "20261213T045038Z-B03-svc-fhazesut"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 0.8937,
+      "strata-ram-262144": 0.9121,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.568,
+      "ratio": 1.021
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1278.65,
+      "strata-ram-262144": 1281.15,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.579,
+      "ratio": 1.002
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 165.1051,
+      "strata-ram-262144": 165.5511,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.023,
+      "ratio": 1.003
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1783,
+      "strata-ram-262144": 0.1731,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.148,
+      "ratio": 0.971
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 8.9251,
+      "strata-ram-262144": 8.9004,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.028,
+      "ratio": 0.997
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1819.0,
+      "strata-ram-262144": 1824.3,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.029,
+      "ratio": 1.003
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 154.147,
+      "strata-ram-262144": 155.8538,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.033,
+      "ratio": 1.011
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1942,
+      "strata-ram-262144": 0.1909,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.104,
+      "ratio": 0.983
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 36.8956,
+      "strata-ram-262144": 36.8815,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.025,
+      "ratio": 1.0
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1787.1,
+      "strata-ram-262144": 1787.1,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.026,
+      "ratio": 1.0
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 144.0883,
+      "strata-ram-262144": 145.3792,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.027,
+      "ratio": 1.009
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.2069,
+      "strata-ram-262144": 0.2064,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.074,
+      "ratio": 0.998
+     }
+    }
+   ],
+   "engine_config": {
+    "strata-matched-ram": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "ram-unlocked",
+      "thinking_limit": "none"
+     }
+    ],
+    "strata-ram-262144": [
+     {
+      "kv_format": "fp8",
+      "context": 262144,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "ram-unlocked",
+      "thinking_limit": "none"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "strata-kv": {
+   "arms": [
+    "strata-matched-ram",
+    "strata-ram-k8v4"
+   ],
+   "runs": [
+    "20261213T045549Z-B03-svc-lt0z8gao",
+    "20261213T050054Z-B03-svc-9g6bzb3d"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 0.9375,
+      "strata-ram-k8v4": 0.9865,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.723,
+      "ratio": 1.052
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1203.15,
+      "strata-ram-k8v4": 1197.9,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.792,
+      "ratio": 0.996
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 158.916,
+      "strata-ram-k8v4": 158.1535,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.092,
+      "ratio": 0.995
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.175,
+      "strata-ram-k8v4": 0.1807,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.099,
+      "ratio": 1.033
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 8.5031,
+      "strata-ram-k8v4": 7.3797,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.057,
+      "ratio": 0.868
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1906.5,
+      "strata-ram-k8v4": 2198.45,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.058,
+      "ratio": 1.153
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 149.4311,
+      "strata-ram-k8v4": 148.025,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.068,
+      "ratio": 0.991
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.1968,
+      "strata-ram-k8v4": 0.2082,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.12,
+      "ratio": 1.058
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-matched-ram": 36.2975,
+      "strata-ram-k8v4": 30.7178,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.023,
+      "ratio": 0.846
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-matched-ram": 1816.3,
+      "strata-ram-k8v4": 2147.0,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.026,
+      "ratio": 1.182
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-matched-ram": 140.8622,
+      "strata-ram-k8v4": 139.2702,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.053,
+      "ratio": 0.989
+     },
+     "followup_ttft_s": {
+      "strata-matched-ram": 0.2129,
+      "strata-ram-k8v4": 0.2092,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.026,
+      "ratio": 0.982
+     }
+    }
+   ],
+   "engine_config": {
+    "strata-matched-ram": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "ram-unlocked",
+      "thinking_limit": "none"
+     }
+    ],
+    "strata-ram-k8v4": [
+     {
+      "kv_format": "k8v4",
+      "context": 152064,
+      "prefill_chunk": 512,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "ram-unlocked",
+      "thinking_limit": "none"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "seppia-chunk2048": {
+   "arms": [
+    "seppia-matched",
+    "seppia-2048"
+   ],
+   "runs": [
+    "20261213T050557Z-B03-svc-8l3l18wa",
+    "20261213T050907Z-B03-svc-p_hlh4nd"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "seppia-matched": 0.2448,
+      "seppia-2048": 0.1784,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.075,
+      "ratio": 0.729
+     },
+     "cold_prefill_tok_s_server": {
+      "seppia-matched": 4365.9745,
+      "seppia-2048": 5970.4972,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.106,
+      "ratio": 1.368
+     },
+     "cold_decode_tok_s_wall": {
+      "seppia-matched": 175.5235,
+      "seppia-2048": 174.3835,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.024,
+      "ratio": 0.994
+     },
+     "followup_ttft_s": {
+      "seppia-matched": 0.0452,
+      "seppia-2048": 0.0464,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.076,
+      "ratio": 1.025
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "seppia-matched": 3.512,
+      "seppia-2048": 2.5077,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.044,
+      "ratio": 0.714
+     },
+     "cold_prefill_tok_s_server": {
+      "seppia-matched": 4617.8242,
+      "seppia-2048": 6470.5123,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.045,
+      "ratio": 1.401
+     },
+     "cold_decode_tok_s_wall": {
+      "seppia-matched": 166.7698,
+      "seppia-2048": 166.0724,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.02,
+      "ratio": 0.996
+     },
+     "followup_ttft_s": {
+      "seppia-matched": 0.0467,
+      "seppia-2048": 0.0457,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.043,
+      "ratio": 0.978
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "seppia-matched": 14.7518,
+      "seppia-2048": 10.6948,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.041,
+      "ratio": 0.725
+     },
+     "cold_prefill_tok_s_server": {
+      "seppia-matched": 4465.2673,
+      "seppia-2048": 6162.0979,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.043,
+      "ratio": 1.38
+     },
+     "cold_decode_tok_s_wall": {
+      "seppia-matched": 160.5546,
+      "seppia-2048": 160.1569,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.019,
+      "ratio": 0.998
+     },
+     "followup_ttft_s": {
+      "seppia-matched": 0.0474,
+      "seppia-2048": 0.0477,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.033,
+      "ratio": 1.006
+     }
+    }
+   ],
+   "engine_config": {
+    "seppia-matched": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "drafter": "none",
+      "prefill_chunk": 512,
+      "dense": "bf16",
+      "experts": "iq4_xs/q4_k",
+      "version": "v0.6.4",
+      "thinking_limit": "none",
+      "ple": "ram-pinned"
+     }
+    ],
+    "seppia-2048": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "drafter": "none",
+      "prefill_chunk": 2048,
+      "dense": "bf16",
+      "experts": "iq4_xs/q4_k",
+      "version": "v0.6.4",
+      "thinking_limit": "none",
+      "ple": "ram-pinned"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "seppia-context": {
+   "arms": [
+    "seppia-matched",
+    "seppia-262144"
+   ],
+   "runs": [
+    "20261213T051210Z-B03-svc-ud04cafu",
+    "20261213T051517Z-B03-svc-zk0etthm"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "seppia-matched": 0.2463,
+      "seppia-262144": 0.2486,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.056,
+      "ratio": 1.01
+     },
+     "cold_prefill_tok_s_server": {
+      "seppia-matched": 4330.2945,
+      "seppia-262144": 4278.492,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.063,
+      "ratio": 0.988
+     },
+     "cold_decode_tok_s_wall": {
+      "seppia-matched": 175.2841,
+      "seppia-262144": 174.1968,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.019,
+      "ratio": 0.994
+     },
+     "followup_ttft_s": {
+      "seppia-matched": 0.0457,
+      "seppia-262144": 0.0456,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.062,
+      "ratio": 0.998
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "seppia-matched": 3.5196,
+      "seppia-262144": 3.5451,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.033,
+      "ratio": 1.007
+     },
+     "cold_prefill_tok_s_server": {
+      "seppia-matched": 4608.104,
+      "seppia-262144": 4575.2187,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.033,
+      "ratio": 0.993
+     },
+     "cold_decode_tok_s_wall": {
+      "seppia-matched": 166.8183,
+      "seppia-262144": 165.7672,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.011,
+      "ratio": 0.994
+     },
+     "followup_ttft_s": {
+      "seppia-matched": 0.0459,
+      "seppia-262144": 0.046,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.035,
+      "ratio": 1.002
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "seppia-matched": 14.7477,
+      "seppia-262144": 14.8351,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.029,
+      "ratio": 1.006
+     },
+     "cold_prefill_tok_s_server": {
+      "seppia-matched": 4466.5414,
+      "seppia-262144": 4441.2502,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.03,
+      "ratio": 0.994
+     },
+     "cold_decode_tok_s_wall": {
+      "seppia-matched": 160.5679,
+      "seppia-262144": 160.0795,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.012,
+      "ratio": 0.997
+     },
+     "followup_ttft_s": {
+      "seppia-matched": 0.0479,
+      "seppia-262144": 0.0481,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.052,
+      "ratio": 1.004
+     }
+    }
+   ],
+   "engine_config": {
+    "seppia-matched": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "drafter": "none",
+      "prefill_chunk": 512,
+      "dense": "bf16",
+      "experts": "iq4_xs/q4_k",
+      "version": "v0.6.4",
+      "thinking_limit": "none",
+      "ple": "ram-pinned"
+     }
+    ],
+    "seppia-262144": [
+     {
+      "kv_format": "fp8",
+      "context": 262144,
+      "drafter": "none",
+      "prefill_chunk": 512,
+      "dense": "bf16",
+      "experts": "iq4_xs/q4_k",
+      "version": "v0.6.4",
+      "thinking_limit": "none",
+      "ple": "ram-pinned"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "seppia-dense": {
+   "arms": [
+    "seppia-matched",
+    "seppia-int8-dense"
+   ],
+   "runs": [
+    "20261213T051825Z-B03-svc-_2p4l8r6",
+    "20261213T052134Z-B03-svc-8ogki09s"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "seppia-matched": 0.2459,
+      "seppia-int8-dense": 0.2468,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.056,
+      "ratio": 1.004
+     },
+     "cold_prefill_tok_s_server": {
+      "seppia-matched": 4275.4677,
+      "seppia-int8-dense": 4274.2746,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.064,
+      "ratio": 1.0
+     },
+     "cold_decode_tok_s_wall": {
+      "seppia-matched": 174.1928,
+      "seppia-int8-dense": 174.1459,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.02,
+      "ratio": 1.0
+     },
+     "followup_ttft_s": {
+      "seppia-matched": 0.046,
+      "seppia-int8-dense": 0.0461,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.044,
+      "ratio": 1.002
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "seppia-matched": 3.5452,
+      "seppia-int8-dense": 3.5423,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.04,
+      "ratio": 0.999
+     },
+     "cold_prefill_tok_s_server": {
+      "seppia-matched": 4575.2005,
+      "seppia-int8-dense": 4577.463,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.041,
+      "ratio": 1.0
+     },
+     "cold_decode_tok_s_wall": {
+      "seppia-matched": 165.9927,
+      "seppia-int8-dense": 165.6359,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.016,
+      "ratio": 0.998
+     },
+     "followup_ttft_s": {
+      "seppia-matched": 0.0455,
+      "seppia-int8-dense": 0.0458,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.053,
+      "ratio": 1.006
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "seppia-matched": 14.8283,
+      "seppia-int8-dense": 14.8389,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.039,
+      "ratio": 1.001
+     },
+     "cold_prefill_tok_s_server": {
+      "seppia-matched": 4442.9282,
+      "seppia-int8-dense": 4440.2689,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.042,
+      "ratio": 0.999
+     },
+     "cold_decode_tok_s_wall": {
+      "seppia-matched": 160.2912,
+      "seppia-int8-dense": 159.8349,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.017,
+      "ratio": 0.997
+     },
+     "followup_ttft_s": {
+      "seppia-matched": 0.048,
+      "seppia-int8-dense": 0.0476,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.038,
+      "ratio": 0.993
+     }
+    }
+   ],
+   "engine_config": {
+    "seppia-matched": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "drafter": "none",
+      "prefill_chunk": 512,
+      "dense": "bf16",
+      "experts": "iq4_xs/q4_k",
+      "version": "v0.6.4",
+      "thinking_limit": "none",
+      "ple": "ram-pinned"
+     }
+    ],
+    "seppia-int8-dense": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "drafter": "none",
+      "prefill_chunk": 512,
+      "dense": "int8",
+      "experts": "iq4_xs/q4_k",
+      "version": "v0.6.4",
+      "thinking_limit": "none",
+      "ple": "ram-pinned"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "llamacpp-chunk1024": {
+   "arms": [
+    "llamacpp-fp16",
+    "llamacpp-fp16-1024"
+   ],
+   "runs": [
+    "20261213T052437Z-B03-svc-shyk_iqx",
+    "20261213T052913Z-B03-svc-uq1lss8t"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "llamacpp-fp16": 0.5517,
+      "llamacpp-fp16-1024": 0.4978,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.57,
+      "ratio": 0.902
+     },
+     "cold_prefill_tok_s_server": {
+      "llamacpp-fp16": 2736.9471,
+      "llamacpp-fp16-1024": 3130.3121,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.087,
+      "ratio": 1.144
+     },
+     "cold_decode_tok_s_wall": {
+      "llamacpp-fp16": 115.0498,
+      "llamacpp-fp16-1024": 114.3301,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.022,
+      "ratio": 0.994
+     },
+     "followup_ttft_s": {
+      "llamacpp-fp16": 0.0909,
+      "llamacpp-fp16-1024": 0.093,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.056,
+      "ratio": 1.022
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "llamacpp-fp16": 5.0437,
+      "llamacpp-fp16-1024": 4.4279,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.046,
+      "ratio": 0.878
+     },
+     "cold_prefill_tok_s_server": {
+      "llamacpp-fp16": 3226.1887,
+      "llamacpp-fp16-1024": 3677.7655,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.048,
+      "ratio": 1.14
+     },
+     "cold_decode_tok_s_wall": {
+      "llamacpp-fp16": 111.2043,
+      "llamacpp-fp16-1024": 111.0315,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.018,
+      "ratio": 0.998
+     },
+     "followup_ttft_s": {
+      "llamacpp-fp16": 0.0955,
+      "llamacpp-fp16-1024": 0.0955,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 2.438,
+      "ratio": 1.001
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "llamacpp-fp16": 22.1811,
+      "llamacpp-fp16-1024": 19.7141,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.045,
+      "ratio": 0.889
+     },
+     "cold_prefill_tok_s_server": {
+      "llamacpp-fp16": 2982.2189,
+      "llamacpp-fp16-1024": 3357.3868,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.046,
+      "ratio": 1.126
+     },
+     "cold_decode_tok_s_wall": {
+      "llamacpp-fp16": 104.5317,
+      "llamacpp-fp16-1024": 104.3386,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.015,
+      "ratio": 0.998
+     },
+     "followup_ttft_s": {
+      "llamacpp-fp16": 0.1065,
+      "llamacpp-fp16-1024": 0.1058,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 2.65,
+      "ratio": 0.993
+     }
+    }
+   ],
+   "engine_config": {
+    "llamacpp-fp16": [
+     {
+      "kv_format": "fp16",
+      "context": 152064,
+      "prefill_chunk": 512,
+      "ple": "mmap",
+      "experts": "42/42 layers on gpu",
+      "drafter": "none",
+      "version": "b1-2ed8d09",
+      "thinking_limit": "none"
+     }
+    ],
+    "llamacpp-fp16-1024": [
+     {
+      "kv_format": "fp16",
+      "context": 152064,
+      "prefill_chunk": 1024,
+      "ple": "mmap",
+      "experts": "42/42 layers on gpu",
+      "drafter": "none",
+      "version": "b1-2ed8d09",
+      "thinking_limit": "none"
+     }
+    ]
+   },
+   "config_problems": []
+  },
+  "best": {
+   "arms": [
+    "strata-best-plain",
+    "seppia-best-plain"
+   ],
+   "runs": [
+    "20261213T053340Z-B03-svc-t726q9el",
+    "20261213T053716Z-B03-svc-z4rzmr4c"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-best-plain": 0.5613,
+      "seppia-best-plain": 0.185,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.066,
+      "ratio": 0.33
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-best-plain": 1927.7,
+      "seppia-best-plain": 5783.3094,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.113,
+      "ratio": 3.0
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-best-plain": 165.4745,
+      "seppia-best-plain": 174.9266,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.046,
+      "ratio": 1.057
+     },
+     "followup_ttft_s": {
+      "strata-best-plain": 0.1346,
+      "seppia-best-plain": 0.0616,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.336,
+      "ratio": 0.457
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-best-plain": 4.2251,
+      "seppia-best-plain": 2.503,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.083,
+      "ratio": 0.592
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-best-plain": 3841.0,
+      "seppia-best-plain": 6486.0479,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.086,
+      "ratio": 1.689
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-best-plain": 156.6941,
+      "seppia-best-plain": 166.4485,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.036,
+      "ratio": 1.062
+     },
+     "followup_ttft_s": {
+      "strata-best-plain": 0.1455,
+      "seppia-best-plain": 0.0556,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.229,
+      "ratio": 0.382
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "strata-best-plain": 17.8348,
+      "seppia-best-plain": 10.6978,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.038,
+      "ratio": 0.6
+     },
+     "cold_prefill_tok_s_server": {
+      "strata-best-plain": 3699.4,
+      "seppia-best-plain": 6160.0329,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.04,
+      "ratio": 1.665
+     },
+     "cold_decode_tok_s_wall": {
+      "strata-best-plain": 149.3032,
+      "seppia-best-plain": 160.4802,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.028,
+      "ratio": 1.075
+     },
+     "followup_ttft_s": {
+      "strata-best-plain": 0.1556,
+      "seppia-best-plain": 0.0552,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.111,
+      "ratio": 0.355
+     }
+    }
+   ],
+   "engine_config": {
+    "strata-best-plain": [
+     {
+      "kv_format": "k8v4",
+      "context": 262144,
+      "prefill_chunk": 2048,
+      "version": "0.1.75.2",
+      "drafter": "none",
+      "experts": "10240/10240 on gpu",
+      "ple": "ram-unlocked",
+      "thinking_limit": "none"
+     }
+    ],
+    "seppia-best-plain": [
+     {
+      "kv_format": "fp8",
+      "context": 262144,
+      "drafter": "none",
+      "prefill_chunk": 2048,
+      "dense": "int8",
+      "experts": "iq4_xs/q4_k",
+      "version": "v0.6.4",
+      "thinking_limit": "none",
+      "ple": "ram-pinned"
+     }
+    ]
+   },
+   "config_problems": []
+  }
+ }
+}

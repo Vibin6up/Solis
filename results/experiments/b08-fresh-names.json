@@ -1,0 +1,222 @@
+{
+  "run_id": "20261213T213732Z-B08-esxells0",
+  "stage": "B08",
+  "created": "2026-12-13T21:37:32.009018Z",
+  "host_id": "local",
+  "harness_sha256": "b9982d00b77313fab9714bc5c2e49d09cc2217361172def109002ebb5909d999",
+  "git": [
+    {
+      "commit": "09cfa0e3f0780ab259438b42811d1b777bd45030",
+      "branch": "experiment/B04-local",
+      "dirty": false,
+      "diff_sha256": null
+    }
+  ],
+  "arms": {
+    "A": {
+      "name": "coding-as-found",
+      "engine": "strata",
+      "config": "coding-gpu0.json",
+      "config_sha256": "f9029ca8c8053871dae2cb520121886cf29b99f729f7365c6d04c75633a8d6cf"
+    },
+    "B": {
+      "name": "final-hybrid-draft7",
+      "engine": "llama.cpp",
+      "config": "none",
+      "config_sha256": null
+    }
+  },
+  "engine_binary_sha256": [
+    "25d3ba0e2a3d534ab7e38080db30074da16b7b193674b914e3c8f8cbc2a34b0f",
+    "95855d8e8357bb8283627d3e30c04f12020f33f96d2fee093a1e470a1775c74a"
+  ],
+  "raw_evidence": "kept on the benchmark host",
+  "evidence_sha256": "9d12f274f43939b41c40a350a712a30af7562981fb1c4d1780bd9c86573b4916",
+  "suites": [
+    {
+      "name": "names",
+      "sha256": "38ca1df7f1c62a90f6ee59ee4bad643fef61e2270bae088d96efc1cfcf3404e8",
+      "oracle_sha256": "9b4ccf74ab88631983414e8bd337bf2339f784d29edf98f3631e315f5ffd1af8"
+    }
+  ],
+  "caps": [
+    32768
+  ],
+  "repeats": 4,
+  "sampling": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.01
+  },
+  "effort": "high",
+  "cells": {
+    "A@32768": {
+      "planned": 128,
+      "missing": 0,
+      "infra": 0,
+      "solved": 123,
+      "family_rates": {
+        "long_context": 0.9609375
+      },
+      "seconds_per_solve": 5.861667305333431,
+      "busy_gpu_hours": 0.20027713363887717,
+      "solves_per_gpu_hour": 614.148993273407,
+      "wall_p50": 3.8895466860049055,
+      "wall_p95": 10.79889274600282,
+      "ttft_p50": 2.897036135997041,
+      "ttft_p95": 8.172534431003442,
+      "censored_timeouts": 0,
+      "length_stops": 0,
+      "length_stops_failed": 0,
+      "completion_tokens": 68884,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.9609375
+    },
+    "B@32768": {
+      "planned": 128,
+      "missing": 0,
+      "infra": 0,
+      "solved": 123,
+      "family_rates": {
+        "long_context": 0.9609375
+      },
+      "seconds_per_solve": 2.6996856865446355,
+      "busy_gpu_hours": 0.09224210825887591,
+      "solves_per_gpu_hour": 1333.44740619764,
+      "wall_p50": 1.9656268460021238,
+      "wall_p95": 5.887000609000097,
+      "ttft_p50": 1.1813640040054452,
+      "ttft_p95": 3.5532876670040423,
+      "censored_timeouts": 0,
+      "length_stops": 0,
+      "length_stops_failed": 0,
+      "completion_tokens": 58172,
+      "format_only_failures": 0,
+      "macro_dev_families": 0.9609375
+    }
+  },
+  "arm_effect": {
+    "32768": {
+      "a": "A",
+      "b": "B",
+      "pairs": 128,
+      "unmatched": 0,
+      "inconclusive_pairs": 0,
+      "wins": 5,
+      "losses": 5,
+      "ties": 118,
+      "delta_macro": 0.0,
+      "cost_ratio": 0.46056617442075526,
+      "family_delta": {
+        "long_context": 0.0
+      },
+      "delta_ci": [
+        -0.046875,
+        0.0390625
+      ],
+      "cost_ci": [
+        0.3600451462510356,
+        0.5813098288377422
+      ],
+      "clusters": 32,
+      "bootstrap": 10000
+    }
+  },
+  "elapsed_s": 676.5930200519942,
+  "telemetry": [
+    {
+      "gpu0": {
+        "samples": 690,
+        "peak_mem_mib": 23415.0,
+        "peak_w": 251.04,
+        "wh": 43.8263,
+        "coverage": 1.0,
+        "peak_c": 72.03,
+        "power_cap_frac": 0.826,
+        "thermal_or_hw_samples": 1
+      },
+      "gpu1": {
+        "samples": 690,
+        "peak_mem_mib": 23415.0,
+        "peak_w": 251.82,
+        "wh": 39.5806,
+        "coverage": 1.0,
+        "peak_c": 66.34,
+        "power_cap_frac": 0.796,
+        "thermal_or_hw_samples": 0
+      },
+      "host": {
+        "min_ram_avail_mib": 12305,
+        "max_swap_used_mib": 4466,
+        "read_mib": 512710,
+        "swapouts": 930620
+      }
+    }
+  ],
+  "telemetry_problems": [],
+  "engine_config": {
+    "coding-as-found": {
+      "requested": {
+        "kv_format": "k8v4",
+        "context": 262144,
+        "prefill_chunk": 512,
+        "ple": "mmap",
+        "drafter": "dflash2"
+      },
+      "effective": [
+        {
+          "kv_format": "k8v4",
+          "context": 262144,
+          "prefill_chunk": 512,
+          "version": "0.1.75.2",
+          "drafter": "dflash2",
+          "experts": "10240/10240 on gpu",
+          "ple": "mmap",
+          "thinking_limit": "3/4 of max_tokens"
+        }
+      ],
+      "unverified": [
+        "ple"
+      ],
+      "launches": 16,
+      "cpus": [
+        "0-7,16-23",
+        "8-15,24-31"
+      ]
+    },
+    "final-hybrid-draft7": {
+      "requested": {
+        "kv_format": "fp8",
+        "context": 262144,
+        "prefill_chunk": 2048,
+        "drafter": "hybrid",
+        "dense": "int8"
+      },
+      "effective": [
+        {
+          "kv_format": "fp8",
+          "context": 262144,
+          "drafter": "hybrid",
+          "prefill_chunk": 2048,
+          "dense": "int8",
+          "experts": "iq4_xs/q4_k",
+          "version": "v0.6.4",
+          "thinking_limit": "0.75 of max_tokens",
+          "ple": "ram-pinned"
+        }
+      ],
+      "unverified": [
+        "prefill_chunk",
+        "thinking_limit"
+      ],
+      "launches": 8,
+      "cpus": [
+        "0-7,16-23",
+        "8-15,24-31"
+      ]
+    }
+  },
+  "config_problems": [],
+  "interrupted_launches": []
+}

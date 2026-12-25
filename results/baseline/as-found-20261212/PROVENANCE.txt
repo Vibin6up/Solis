@@ -1,0 +1,20 @@
+captured 2026-12-12T21:26:55Z
+strata HEAD 768f2a59497119bf4c8525107180b4bc4354eaa9 dirty=0
+95855d8e8357bb8283627d3e30c04f12020f33f96d2fee093a1e470a1775c74a  ${HOME}/llm/src/Strata-main/build/strata
+6c74d88a6e4924d5bddf617ebe2260508eab78648a7568725632c6568761fa67  ${HOME}/llm/src/Strata-main/build-vision/bin/strata-vision
+99d378b3714113489437fe1365f0d876b02e7567a8b00bdc4354f1c444637c35  ${HOME}/llm/src/Strata-main/terminal/serve/server.py
+24bd62927d215785aa8c0ac3c0161c4fd828e4d43834b2d7f07f301f6930cc35  all tracked terminal files
+CMAKE_BUILD_TYPE:STRING=Release
+CMAKE_CUDA_ARCHITECTURES:UNINITIALIZED=86
+CMAKE_CUDA_FLAGS:STRING=
+OpenMP_CUDA_FLAGS:STRING=-fopenmp
+STRATA_GEOMETRY:STRING=q4_lite
+Python 3.14.4
+0, (serial removed), 620.73.04, 250.00 W
+1, (serial removed), 620.73.04, 250.00 W
+7.0.0-48-generic
+1808f67acf152129a351c06e67ad4b1ba29d37a9cd70d32e2ab0d01088d46264  baseline/as-found-20261212/configs/chat-gpu0.json
+f9029ca8c8053871dae2cb520121886cf29b99f729f7365c6d04c75633a8d6cf  baseline/as-found-20261212/configs/coding-gpu0.json
+0a711cd77340b1ecaa6e5b41cf7ec6b431f0e0cce1c8e3832089b7110bfb4e01  baseline/as-found-20261212/configs/coding-gpu1.json
+94526a4b83a0315c86896656adb2daa3d356f158e2b4f47d8e9b17f17f9de855  baseline/as-found-20261212/configs/deep-2gpu.json
+ae2e2f50d63b4d510377690badcbe2d716e0fd8f4870d6ee2c161085473a5f74  baseline/as-found-20261212/qwen4-mode

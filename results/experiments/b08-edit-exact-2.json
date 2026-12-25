@@ -1,0 +1,170 @@
+{
+ "run_id": "20261213T185221Z-B08-edit-y185qics",
+ "tool_sha256": "b507e169328ae69780baa403b299c0df1977b1ff59172fe45f384e5157923efc",
+ "python": "3.14.4",
+ "files": [
+  "base64",
+  "codeop",
+  "fileinput",
+  "glob",
+  "gzip",
+  "hmac",
+  "numbers",
+  "pkgutil",
+  "quopri",
+  "reprlib",
+  "selectors",
+  "tabnanny",
+  "timeit",
+  "wave",
+  "zipapp",
+  "trace"
+ ],
+ "seeds": [
+  2101,
+  2203
+ ],
+ "sampling": {
+  "temperature": 0.6,
+  "top_p": 0.95,
+  "top_k": 20,
+  "min_p": 0.01
+ },
+ "raw_evidence": "kept on the benchmark host",
+ "arms": {
+  "coding-as-found": {
+   "exact": "26 of 32",
+   "kinds": {
+    "other change": 6
+   },
+   "deviating_files": [
+    "hmac (other change, 1 lines)",
+    "numbers (other change, 3 lines)",
+    "selectors (other change, 1 lines)",
+    "timeit (other change, 1 lines)",
+    "trace (other change, 3 lines)"
+   ],
+   "tok_s": 768.2
+  },
+  "final-dflash2": {
+   "exact": "26 of 32",
+   "kinds": {
+    "other change": 6
+   },
+   "deviating_files": [
+    "hmac (other change, 1 lines)",
+    "hmac (other change, 7 lines)",
+    "numbers (other change, 3 lines)",
+    "trace (other change, 2 lines)",
+    "trace (other change, 3 lines)"
+   ],
+   "tok_s": 451.8
+  },
+  "final-hybrid-draft16": {
+   "exact": "18 of 32",
+   "kinds": {
+    "lines repeated": 6,
+    "other change": 7,
+    "lines added": 1
+   },
+   "deviating_files": [
+    "fileinput (lines added, 2 lines)",
+    "gzip (lines repeated, 2 lines)",
+    "hmac (other change, 26 lines)",
+    "hmac (other change, 30 lines)",
+    "numbers (other change, 5 lines)",
+    "reprlib (other change, 2 lines)",
+    "selectors (lines repeated, 5 lines)",
+    "tabnanny (other change, 2 lines)",
+    "tabnanny (other change, 6 lines)",
+    "wave (lines repeated, 1 lines)"
+   ],
+   "tok_s": 707.3
+  },
+  "final-hybrid-draft7": {
+   "exact": "27 of 32",
+   "kinds": {
+    "other change": 5
+   },
+   "deviating_files": [
+    "hmac (other change, 1 lines)",
+    "hmac (other change, 7 lines)",
+    "numbers (other change, 3 lines)",
+    "timeit (other change, 1 lines)"
+   ],
+   "tok_s": 672.9
+  },
+  "final-hybrid": {
+   "exact": "21 of 32",
+   "kinds": {
+    "other change": 9,
+    "lines repeated": 2
+   },
+   "deviating_files": [
+    "gzip (lines repeated, 2 lines)",
+    "hmac (other change, 9 lines)",
+    "numbers (other change, 6 lines)",
+    "numbers (other change, 8 lines)",
+    "reprlib (other change, 1 lines)",
+    "selectors (lines repeated, 5 lines)",
+    "selectors (other change, 6 lines)",
+    "tabnanny (other change, 10 lines)",
+    "tabnanny (other change, 6 lines)",
+    "wave (other change, 2 lines)"
+   ],
+   "tok_s": 1398.5
+  }
+ },
+ "pairs": {
+  "coding-as-found / final-dflash2": {
+   "only_first_exact": 2,
+   "only_second_exact": 2,
+   "n": 32
+  },
+  "coding-as-found / final-hybrid": {
+   "only_first_exact": 7,
+   "only_second_exact": 2,
+   "n": 32
+  },
+  "coding-as-found / final-hybrid-draft16": {
+   "only_first_exact": 10,
+   "only_second_exact": 2,
+   "n": 32
+  },
+  "coding-as-found / final-hybrid-draft7": {
+   "only_first_exact": 2,
+   "only_second_exact": 3,
+   "n": 32
+  },
+  "final-dflash2 / final-hybrid": {
+   "only_first_exact": 7,
+   "only_second_exact": 2,
+   "n": 32
+  },
+  "final-dflash2 / final-hybrid-draft16": {
+   "only_first_exact": 10,
+   "only_second_exact": 2,
+   "n": 32
+  },
+  "final-dflash2 / final-hybrid-draft7": {
+   "only_first_exact": 1,
+   "only_second_exact": 2,
+   "n": 32
+  },
+  "final-hybrid / final-hybrid-draft16": {
+   "only_first_exact": 3,
+   "only_second_exact": 0,
+   "n": 32
+  },
+  "final-hybrid / final-hybrid-draft7": {
+   "only_first_exact": 1,
+   "only_second_exact": 7,
+   "n": 32
+  },
+  "final-hybrid-draft16 / final-hybrid-draft7": {
+   "only_first_exact": 1,
+   "only_second_exact": 10,
+   "n": 32
+  }
+ }
+}

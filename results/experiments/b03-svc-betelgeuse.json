@@ -1,0 +1,178 @@
+{
+ "note": "Ratios are second arm over first. Spread is (max - min) / median of the wider arm. Pairs run side by side, so each arm is measured beside the other.",
+ "raw_evidence": "kept on the benchmark host",
+ "pairs": {
+  "betelgeuse-vs-seppia": {
+   "arms": [
+    "betelgeuse-fp16",
+    "seppia-matched"
+   ],
+   "runs": [
+    "20261213T170407Z-B03-svc-gasm9uza",
+    "20261213T170822Z-B03-svc-jxvkctz6"
+   ],
+   "cells": [
+    {
+     "target_tokens": 1000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "betelgeuse-fp16": 0.557,
+      "seppia-matched": 0.2452,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.599,
+      "ratio": 0.44
+     },
+     "cold_prefill_tok_s_server": {
+      "betelgeuse-fp16": 2974.605,
+      "seppia-matched": 4336.4941,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.121,
+      "ratio": 1.458
+     },
+     "cold_decode_tok_s_wall": {
+      "betelgeuse-fp16": 113.8789,
+      "seppia-matched": 175.368,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.039,
+      "ratio": 1.54
+     },
+     "followup_ttft_s": {
+      "betelgeuse-fp16": 0.113,
+      "seppia-matched": 0.046,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.05,
+      "ratio": 0.407
+     }
+    },
+    {
+     "target_tokens": 16000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "betelgeuse-fp16": 4.3018,
+      "seppia-matched": 3.5091,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.066,
+      "ratio": 0.816
+     },
+     "cold_prefill_tok_s_server": {
+      "betelgeuse-fp16": 3813.2494,
+      "seppia-matched": 4622.808,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.068,
+      "ratio": 1.212
+     },
+     "cold_decode_tok_s_wall": {
+      "betelgeuse-fp16": 109.8768,
+      "seppia-matched": 167.1685,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.028,
+      "ratio": 1.521
+     },
+     "followup_ttft_s": {
+      "betelgeuse-fp16": 0.1172,
+      "seppia-matched": 0.0468,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.067,
+      "ratio": 0.399
+     }
+    },
+    {
+     "target_tokens": 64000,
+     "errors": 0,
+     "cold_ttft_s": {
+      "betelgeuse-fp16": 18.9894,
+      "seppia-matched": 14.7178,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.054,
+      "ratio": 0.775
+     },
+     "cold_prefill_tok_s_server": {
+      "betelgeuse-fp16": 3493.4133,
+      "seppia-matched": 4476.3453,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.057,
+      "ratio": 1.281
+     },
+     "cold_decode_tok_s_wall": {
+      "betelgeuse-fp16": 103.6949,
+      "seppia-matched": 160.9456,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.023,
+      "ratio": 1.552
+     },
+     "followup_ttft_s": {
+      "betelgeuse-fp16": 0.1305,
+      "seppia-matched": 0.0479,
+      "n": [
+       4,
+       4
+      ],
+      "spread": 0.051,
+      "ratio": 0.367
+     }
+    }
+   ],
+   "engine_config": {
+    "betelgeuse-fp16": [
+     {
+      "kv_format": "fp16",
+      "context": 152064,
+      "prefill_chunk": 512,
+      "ple": "mmap",
+      "experts": "42/42 layers on gpu",
+      "drafter": "none",
+      "version": "b0-unknown",
+      "thinking_limit": "none"
+     }
+    ],
+    "seppia-matched": [
+     {
+      "kv_format": "fp8",
+      "context": 152064,
+      "drafter": "none",
+      "prefill_chunk": 512,
+      "dense": "bf16",
+      "experts": "iq4_xs/q4_k",
+      "version": "v0.6.4",
+      "thinking_limit": "none",
+      "ple": "ram-pinned"
+     }
+    ]
+   },
+   "config_problems": []
+  }
+ }
+}
