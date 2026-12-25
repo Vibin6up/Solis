@@ -1,9 +1,67 @@
-"""Canonical Platonic Mesh bus bridges (Phase 1 & Phase 4).
+"""Canonical Platonic Mesh bus bridges (Arcuate-compatible)."""
 
-Planned modules:
-- ``platonic_shm.py``: 512-byte (256-PC bf16 + CRC-32) ``/dev/shm`` reader/writer
-  compatible with Project Arcuate.
-- ``procrustes.py``: Closed-form orthogonal Procrustes (``R = U V^T``), uniform scale
-  ``s``, and nullspace basis extraction.
-- ``jepa_adapter.py``: Phase 4 Short-Hop JEPA vision/world-model boundary bridge.
-"""
+from localrsi.bus.platonic_shm import (
+    PLATONIC_COORDS_OFFSET,
+    PLATONIC_CRC_OFFSET,
+    PLATONIC_FLAG_EOS,
+    PLATONIC_FLAG_MTP_DRAFT,
+    PLATONIC_FLAG_NONE,
+    PLATONIC_FLAG_PREFILL,
+    PLATONIC_FLAG_RESUMED,
+    PLATONIC_FLAG_SINK_TOKEN,
+    PLATONIC_FLAG_SOLIS_REFINED,
+    PLATONIC_FRAME_SIZE,
+    PLATONIC_HEADER_FLAG_BARGE_INVALIDATED,
+    PLATONIC_HEADER_SIZE,
+    PLATONIC_KEY_BYTES,
+    PLATONIC_RANK_K,
+    PLATONIC_TAP_MAGIC,
+    PLATONIC_TAP_VERSION,
+    PlatonicFrame,
+    PlatonicShmBus,
+    PlatonicTapFrame,
+    PlatonicTapHeader,
+    pack_platonic_key_bf16,
+    unpack_platonic_key_bf16,
+    unpack_platonic_key_torch,
+)
+from localrsi.bus.procrustes import (
+    ProcrustesChart,
+    compose_charts,
+    compute_nullspace_basis,
+    fit_orthogonal_procrustes,
+    linear_cka,
+    retrieval_metrics,
+)
+
+__all__ = [
+    "PLATONIC_COORDS_OFFSET",
+    "PLATONIC_CRC_OFFSET",
+    "PLATONIC_FLAG_EOS",
+    "PLATONIC_FLAG_MTP_DRAFT",
+    "PLATONIC_FLAG_NONE",
+    "PLATONIC_FLAG_PREFILL",
+    "PLATONIC_FLAG_RESUMED",
+    "PLATONIC_FLAG_SINK_TOKEN",
+    "PLATONIC_FLAG_SOLIS_REFINED",
+    "PLATONIC_FRAME_SIZE",
+    "PLATONIC_HEADER_FLAG_BARGE_INVALIDATED",
+    "PLATONIC_HEADER_SIZE",
+    "PLATONIC_KEY_BYTES",
+    "PLATONIC_RANK_K",
+    "PLATONIC_TAP_MAGIC",
+    "PLATONIC_TAP_VERSION",
+    "PlatonicFrame",
+    "PlatonicShmBus",
+    "PlatonicTapFrame",
+    "PlatonicTapHeader",
+    "ProcrustesChart",
+    "compose_charts",
+    "compute_nullspace_basis",
+    "fit_orthogonal_procrustes",
+    "linear_cka",
+    "pack_platonic_key_bf16",
+    "retrieval_metrics",
+    "unpack_platonic_key_bf16",
+    "unpack_platonic_key_torch",
+]
