@@ -435,6 +435,7 @@ def main(argv: list[str] | None = None) -> int:
     p_dm.add_argument("--surprise-threshold", type=float, default=0.055)
     p_dm.add_argument("--poll-ms", type=float, default=2.0)
     p_dm.add_argument("--max-frames", type=int, default=None)
+    p_dm.add_argument("--no-context-spinor", action="store_true", default=False)
 
     p_sl = sub.add_parser("sleep", help="Run unattended offline sleep consolidation")
     p_sl.add_argument("--state-dir", dest="state_dir", type=Path, default=argparse.SUPPRESS)
@@ -506,6 +507,7 @@ def main(argv: list[str] | None = None) -> int:
             surprise_var_threshold=args.surprise_threshold,
             poll_interval_s=args.poll_ms / 1000.0,
             max_frames=args.max_frames,
+            use_context_spinor=not args.no_context_spinor,
         )
         stats = SolisDaemon(cfg).run(install_signals=True)
         print(json.dumps(stats, indent=2))

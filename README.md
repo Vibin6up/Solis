@@ -71,7 +71,7 @@ All Phase 5 and Phase 5b experiments used **real captured `Qwen4-35B-A3B` activa
 | `K = 64` Cayley unit-sphere max error | **`2.98e-07`** (`< 1e-6`) | `regression_battery` |
 | Lean `v4.14.0` build (`lake build`) | **0 errors, 0 warnings, 0 `sorry`** | [lean/SolisInvariants/](lean/SolisInvariants/README.md) |
 | Regression battery | **7/7 PASS** in `0.1211 s` | `.venv/bin/python -m benchmarks.regression_battery` |
-| Full test suite (`pytest -v tests/`, CPU + CUDA) | **108/108 PASS** in `40.68 s` | `tests/` |
+| Full test suite (`pytest -v tests/`, CPU + CUDA) | **114/114 PASS** | `tests/` |
 | Offline 1-command `solis demo` | **PASS** in `0.745 s` (`5.33×` OOD ratio, `2.94e-08` forget rel norm, `0.0` rollback diff) | `.venv/bin/solis demo` |
 | Household 6–8 GB offline readiness verifier | **8/8 gates PASS** | [phase4-household-replication.json](results/experiments/phase4-household-replication.json) |
 
@@ -135,6 +135,17 @@ Receipt: [phase6-noisy-routing.json](results/experiments/phase6-noisy-routing.js
 
 - Under Hopf phase twist (`phase_bias = 1.0, phase_sigma = 0.55`) + Gaussian noise (`0.35`) on real `Qwen4-35B-A3B` Layer-23 episodes (`N = 64, 128, 256`), single-channel `Re(k^H q)` argmax already hit **`100.0%`** routing accuracy (so `NR1`/`NR2` failed honestly; `top2_polyphase` flipped 1 near-duplicate at `N = 256` to `99.6%`). Iterative `SolisCore` `polyphase_n3` refinement boosted mean cosine from **`0.39–0.41` → `0.66–0.69` (`+0.27`)** with **`100.0000%` anchor retention**, **`0.0` Step-0 diff**, **`+0.00 MiB` GPU 0 delta**, and `top2_polyphase` CPU `p50 = 6.93–7.08 ms`.
 - Oblique nullspace projection inside `AutoMitosisConsolidator.forget_episode()` preserves correlated real `Qwen4-35B` siblings to machine precision while deleting the target (`rel_norm ~ 3.5e-07`, `rollback_exact_max_diff = 0.0`).
+
+### 7. Phase 7 Geometry Unification & Verdicts
+
+Full receipts in [SOLIS_PHASE7_REPORT.md](SOLIS_PHASE7_REPORT.md) and citations in [RESEARCH-MASTER-20261224.md](RESEARCH-MASTER-20261224.md) (**`11/12` pre-registered PASS**, zero post-hoc retuning; `Phase7Candidates.lean` verified with zero `sorry`/custom axioms):
+
+| Candidate | Verdict | Key Real `Qwen4-35B-A3B` Finding |
+|---|---|---|
+| **`Rank2CayleyContextSpinor` (`\|m_t>`)** | **`ADOPT_DEFAULT`** | **`+39.0 pp` mean-turn / `100.0%` Turn-8** on 8-turn streams (`32.6% → 71.6%` mean, `43.8% → 100.0%` Turn-8) at **`18 µs/turn`**, `norm_err = 3.58e-07`; wired into `solisd` by default with barge-in reset. |
+| **Coherence Capital + `solis ingest`** | **`KEEP_OPT_IN_ONLY`** | `1×` vs `1e6×` drift `3.897e-16`, `0.0` anchor drift, `p50 = 0.0916 ms`; `87.5% / 0.5942` vs unaligned `24.2% / 0.2313` vs direct Procrustes `99.2% / 0.5427`. |
+| **`BoundedFastWeightOperator` (`‖A‖_op ≤ 1`)** | **`KEEP_OPT_IN_ONLY`** | `‖A‖_op ≤ 1.00000` formally proved; `s=1.0` erases many-to-one early keys (`14.6%` vs `AutoMitosis` `100.0%`) and hits `0.00%` retention at `N=128/256`. |
+| **Von Mises Bessel `K_{ab}` coupling** | **`CUT`** | `BC1` FAIL at critical pitchfork boundary `c*r = 4.0` (`K = 1.27e-01`); adds ODE complexity without beating hard-threshold routing. |
 
 ---
 
@@ -272,6 +283,7 @@ solis --state-dir .solis_state rollback <commit_id>
 - [MISSION.md](MISSION.md) — Founding mission and household commitments (immutable).
 - [SOLIS_PHASE5_LIVE_REPORT.md](SOLIS_PHASE5_LIVE_REPORT.md) — Real `Qwen4-35B-A3B` validation and Phase 5b mitigations.
 - [SOLIS_PHASE6_REPORT.md](SOLIS_PHASE6_REPORT.md) — Phase 6 living loop (noisy routing, `solisd`, unattended sleep, `solis demo`).
+- [SOLIS_PHASE7_REPORT.md](SOLIS_PHASE7_REPORT.md) — Phase 7 geometry unification (`Phase7Candidates.lean`, `Rank2CayleyContextSpinor`, verdicts).
 - [solis_core_localrsi_handoff.md](solis_core_localrsi_handoff.md) — Original architectural handoff specification (immutable).
 - [RESEARCH-MASTER-20261224.md](RESEARCH-MASTER-20261224.md) — Full research ledger including Phase 7 citation additions & triage log.
 

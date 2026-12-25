@@ -189,3 +189,76 @@ def test_solisd_cli_sigterm_clean_shutdown(tmp_path: Path) -> None:
         if proc.poll() is None:
             proc.kill()
             proc.wait(timeout=2.0)
+
+
+def test_solisd_context_spinor_updates_norm_and_barge_in_reset(tmp_path: Path) -> None:
+    if DEFAULT_LPD1_PATH.is_file():
+        data = load_qwen4_lpd1_sequences(path=DEFAULT_LPD1_PATH, layers_wanted=(23,), max_seqs=48)
+        l23 = data["seq_layers"][23]
+        mu, basis, _ = fit_platonic_256_pca(l23, rank=PLATONIC_DIM_256)
+        frames = project_to_256pc(l23[:12], mu, basis)
+    else:
+        gen = torch.Generator().manual_seed(77)
+        frames = torch.randn(12, PLATONIC_DIM_256, generator=gen, dtype=torch.float32)
+
+    state_dir = tmp_path / "ctx_daemon_state"
+    sock_path = tmp_path / "ctx_retrieve.sock"
+    shm_name = f"solis_p7_ctx_{uuid.uuid4().hex[:8]}"
+    store = HouseholdMemoryStore(state_dir=state_dir)
+    field_before = store.core.holographic.field.detach().clone()
+
+    cfg = SolisDaemonConfig(
+        shm_name=shm_name,
+        state_dir=state_dir,
+        read_only=True,
+        retrieval_socket=sock_path,
+        num_steps=8,
+        n_phases=3,
+        poll_interval_s=0.002,
+        reconnect_interval_s=0.02,
+    )
+    assert cfg.use_context_spinor is True
+    daemon = SolisDaemon(cfg)
+    t = threading.Thread(target=daemon.run, kwargs={"install_signals": False}, daemon=True)
+    t.start()
+    bus = PlatonicShmBus(name=shm_name, capacity=64, create=True)
+    try:
+        for i in range(frames.shape[0]):
+            bus.publish_frame(1, i, i, frames[i].numpy(), flags=PLATONIC_FLAG_PREFILL)
+
+        deadline = time.time() + 5.0
+        while time.time() < deadline:
+            st = _send_sock(sock_path, {"op": "status"})["status"]
+            if st["context_spinor_updates"] >= frames.shape[0]:
+                break
+            time.sleep(0.02)
+
+        st = _send_sock(sock_path, {"op": "status"})["status"]
+        assert st["context_spinor_enabled"] is True
+        assert st["context_spinor_initialized"] is True
+        assert st["context_spinor_updates"] == frames.shape[0]
+        assert abs(st["context_spinor_norm"] - 1.0) < 1e-6
+        assert st["context_spinor_max_norm_error"] < 1e-6
+        assert float((daemon.store.core.holographic.field - field_before).abs().max().item()) == 0.0
+
+        # Barge-in flush resets |m_t> cleanly to uninitialized zero state.
+        bus.flush_barge_in()
+        deadline = time.time() + 3.0
+        while time.time() < deadline:
+            st_b = _send_sock(sock_path, {"op": "status"})["status"]
+            if st_b["context_spinor_resets"] >= 1:
+                break
+            time.sleep(0.02)
+        st_b = _send_sock(sock_path, {"op": "status"})["status"]
+        assert st_b["context_spinor_resets"] >= 1
+        assert st_b["context_spinor_initialized"] is False
+        assert st_b["context_spinor_norm"] == 0.0
+    finally:
+        daemon.request_stop()
+        t.join(timeout=3.0)
+        bus.close(unlink=True)
+
+    saved = json.loads((state_dir / "solisd_status.json").read_text(encoding="utf-8"))
+    assert saved["context_spinor_enabled"] is True
+    assert saved["context_spinor_resets"] >= 1
+    assert saved["context_spinor_max_norm_error"] < 1e-6

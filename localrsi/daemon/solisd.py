@@ -32,6 +32,7 @@ import torch.nn.functional as F
 from localrsi import PLATONIC_DIM_256
 from localrsi.bus.platonic_shm import PLATONIC_TAP_MAGIC, PlatonicShmBus
 from localrsi.sleep.surprise_gate import ShockSource
+from localrsi.solis.bessel_context import Rank2CayleyContextSpinor
 from localrsi.solis.identity import HouseholdMemoryStore
 
 
@@ -243,6 +244,9 @@ class SolisDaemonConfig:
     reconnect_interval_s: float = 0.05
     max_inbox_items: int = 1024
     max_frames: int | None = None
+    use_context_spinor: bool = True
+    context_tau_scale: float = 0.35
+    context_blend: float = 0.35
 
     def __post_init__(self) -> None:
         self.state_dir = Path(self.state_dir)
@@ -274,6 +278,15 @@ class SolisDaemon:
         self._last_barge_epoch: int | None = None
         self._sock: socket.socket | None = None
         self._sock_thread: threading.Thread | None = None
+        self.context_spinor: Rank2CayleyContextSpinor | None = (
+            Rank2CayleyContextSpinor(
+                dim=self.store.core.platonic_dim,
+                tau_scale=config.context_tau_scale,
+                device="cpu",
+            )
+            if config.use_context_spinor
+            else None
+        )
 
         self._gpu0_start_mib = _gpu0_used_mib()
         self.stats: dict[str, Any] = {
@@ -291,6 +304,12 @@ class SolisDaemon:
             "gpu0_delta_mib": 0.0,
             "last_phase_variance": 0.0,
             "last_mean_lyapunov": 0.0,
+            "context_spinor_enabled": bool(config.use_context_spinor),
+            "context_spinor_initialized": False,
+            "context_spinor_updates": 0,
+            "context_spinor_resets": 0,
+            "context_spinor_norm": 0.0,
+            "context_spinor_max_norm_error": 0.0,
             "started_utc": _utc_now(),
             "stopped_utc": None,
         }
@@ -345,6 +364,12 @@ class SolisDaemon:
             self._last_barge_epoch = int(epoch)
             self._last_write_seq = max(int(valid_floor), int(w_seq))
             self.stats["barge_in_flushes"] += 1
+            with self._state_lock:
+                if self.context_spinor is not None:
+                    self.context_spinor.reset()
+                    self.stats["context_spinor_resets"] += 1
+                    self.stats["context_spinor_initialized"] = False
+                    self.stats["context_spinor_norm"] = 0.0
             return 0
 
         self._last_barge_epoch = int(epoch)
@@ -379,6 +404,15 @@ class SolisDaemon:
                     frame=frame,
                     n_phases_override=self.config.n_phases,
                 )
+                if pair is not None and self.context_spinor is not None:
+                    st_vec = self.context_spinor.update(pair[1].refined_key)
+                    st_norm = float(torch.linalg.vector_norm(st_vec, ord=2).item())
+                    st_err = abs(st_norm - 1.0)
+                    self.stats["context_spinor_initialized"] = True
+                    self.stats["context_spinor_updates"] += 1
+                    self.stats["context_spinor_norm"] = st_norm
+                    if st_err > self.stats["context_spinor_max_norm_error"]:
+                        self.stats["context_spinor_max_norm_error"] = st_err
             if pair is None:
                 continue
             _fr, res = pair
@@ -434,8 +468,13 @@ class SolisDaemon:
                 }
             top_k = max(1, int(req.get("top_k", 5)))
             num_steps = int(req.get("num_steps", self.config.num_steps))
+            use_ctx = bool(req.get("use_context", False))
             q_t = torch.tensor(raw_vec, dtype=torch.float32, device="cpu")
             with self._state_lock:
+                if use_ctx and self.context_spinor is not None and self.context_spinor.initialized:
+                    q_t = self.context_spinor.disambiguate_cue(
+                        q_t, context_blend=self.config.context_blend
+                    )
                 res = self.store.core.refine_key(
                     q_t,
                     num_steps=num_steps,
