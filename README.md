@@ -8,6 +8,8 @@ It is designed to sit **read-only** beside a host LLM over a shared-memory **256
 >
 > [Stanford Hazy Research article](https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key) · [Authors’ code](https://github.com/HazyResearch/platos-key) · [How Solis uses this research](#scientific-framing--citation)
 
+Special thanks to [@cirnosad](https://x.com/cirnosad) on X for dropping a few breadcrumbs along the way. ❤️
+
 ---
 
 ## Why Solis Exists
