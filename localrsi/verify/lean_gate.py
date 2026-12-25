@@ -18,7 +18,12 @@ import subprocess
 from localrsi.solis.vocabulary import StructuralWord, VerificationStatus
 
 _SORRY_OR_ADMIT_RE = re.compile(r"\b(sorry|admit)\b")
-_MODULE_FILES = ("UnitSphere.lean", "JeffreysContraction.lean", "StructuralWords.lean")
+_MODULE_FILES = (
+    "UnitSphere.lean",
+    "JeffreysContraction.lean",
+    "StructuralWords.lean",
+    "NullspaceMitosis.lean",
+)
 
 
 @dataclass

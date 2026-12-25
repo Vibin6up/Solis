@@ -1,5 +1,6 @@
 """Sleep-phase consolidation & structural growth modules."""
 
+from localrsi.sleep.mitosis import MitosisChannel, MitosisManager
 from localrsi.sleep.surprise_gate import (
     GateDecision,
     ShockSource,
@@ -14,6 +15,8 @@ from localrsi.sleep.woodbury_imprint import (
 
 __all__ = [
     "GateDecision",
+    "MitosisChannel",
+    "MitosisManager",
     "ShockSource",
     "SleepConsolidator",
     "SurpriseEvent",

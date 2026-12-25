@@ -1,0 +1,269 @@
+{
+  "phase": "phase3",
+  "scope": "synthetic_end_to_end_gate",
+  "caveat": "Evaluates SolisCore + NullspaceMitosis + ActivePlay + bwrap/Lean4 CommitGate on synthetic orthonormal Platonic vectors and algebraic word readings; live LLM host integration is deferred to the next phase.",
+  "lean": {
+    "version": "Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)",
+    "build_ok": true,
+    "modules": [
+      "UnitSphere",
+      "JeffreysContraction",
+      "StructuralWords",
+      "NullspaceMitosis"
+    ],
+    "sorry_or_admit_hits": []
+  },
+  "sandbox": {
+    "isolation_mode": "bwrap",
+    "bwrap_bin": "/usr/bin/bwrap"
+  },
+  "active_play": {
+    "promoted_words": [
+      "W01",
+      "W02",
+      "W03",
+      "W04"
+    ],
+    "receipts": [
+      {
+        "proposal_id": "dream-w01",
+        "word_id": "W01",
+        "sandbox_passed": true,
+        "sandbox_mode": "bwrap",
+        "sandbox_duration_ms": 22.293,
+        "lean_passed": true,
+        "promoted": true,
+        "verified_domains": [
+          "group_algebra",
+          "list_algebra",
+          "matrix_transpose"
+        ],
+        "proof_hashes": {
+          "list_algebra": "3b7169eae4bc10f37ecac47d2c88649dcd6de8d5019d0b590c834c7f759b140d",
+          "group_algebra": "3b7169eae4bc10f37ecac47d2c88649dcd6de8d5019d0b590c834c7f759b140d",
+          "matrix_transpose": "3b7169eae4bc10f37ecac47d2c88649dcd6de8d5019d0b590c834c7f759b140d"
+        },
+        "rejection_reason": null,
+        "key_bound": true
+      },
+      {
+        "proposal_id": "dream-w02",
+        "word_id": "W02",
+        "sandbox_passed": true,
+        "sandbox_mode": "bwrap",
+        "sandbox_duration_ms": 23.934,
+        "lean_passed": true,
+        "promoted": true,
+        "verified_domains": [
+          "bijection_code",
+          "group_algebra"
+        ],
+        "proof_hashes": {
+          "group_algebra": "3b7169eae4bc10f37ecac47d2c88649dcd6de8d5019d0b590c834c7f759b140d",
+          "bijection_code": "3b7169eae4bc10f37ecac47d2c88649dcd6de8d5019d0b590c834c7f759b140d"
+        },
+        "rejection_reason": null,
+        "key_bound": true
+      },
+      {
+        "proposal_id": "dream-w03",
+        "word_id": "W03",
+        "sandbox_passed": true,
+        "sandbox_mode": "bwrap",
+        "sandbox_duration_ms": 21.997,
+        "lean_passed": true,
+        "promoted": true,
+        "verified_domains": [
+          "field_algebra",
+          "group_algebra"
+        ],
+        "proof_hashes": {
+          "group_algebra": "3b7169eae4bc10f37ecac47d2c88649dcd6de8d5019d0b590c834c7f759b140d",
+          "field_algebra": "3b7169eae4bc10f37ecac47d2c88649dcd6de8d5019d0b590c834c7f759b140d"
+        },
+        "rejection_reason": null,
+        "key_bound": true
+      },
+      {
+        "proposal_id": "dream-w04",
+        "word_id": "W04",
+        "sandbox_passed": true,
+        "sandbox_mode": "bwrap",
+        "sandbox_duration_ms": 23.363,
+        "lean_passed": true,
+        "promoted": true,
+        "verified_domains": [
+          "bool_logic",
+          "field_algebra",
+          "group_algebra",
+          "list_algebra"
+        ],
+        "proof_hashes": {
+          "bool_logic": "3b7169eae4bc10f37ecac47d2c88649dcd6de8d5019d0b590c834c7f759b140d",
+          "list_algebra": "3b7169eae4bc10f37ecac47d2c88649dcd6de8d5019d0b590c834c7f759b140d",
+          "group_algebra": "3b7169eae4bc10f37ecac47d2c88649dcd6de8d5019d0b590c834c7f759b140d",
+          "field_algebra": "3b7169eae4bc10f37ecac47d2c88649dcd6de8d5019d0b590c834c7f759b140d"
+        },
+        "rejection_reason": null,
+        "key_bound": true
+      }
+    ]
+  },
+  "commit_gate": {
+    "final_channels": [
+      "ch_ood_1",
+      "ch_ood_2"
+    ],
+    "final_memory_mib": 0.4121,
+    "receipts": [
+      {
+        "proposal_id": "growth-cycle-1",
+        "channel_id": "ch_ood_1",
+        "committed": true,
+        "rolled_back": false,
+        "failed_stage": null,
+        "rejection_reason": null,
+        "step0_max_diff": 0.0,
+        "ood_cos_before": 0.011916,
+        "ood_cos_after": 1.0,
+        "ood_gain": 0.988084,
+        "anchor_retention": 0.9999999450542841,
+        "anchor_max_drift": 1.5914446649389902e-08,
+        "lean_checks": {
+          "SolisInvariants.cayleyOrbit_unit_sphere": true,
+          "SolisInvariants.mitosis_zero_coupling_exact": true,
+          "SolisInvariants.nullspace_mitosis_preserves_key": true,
+          "W04:bool_logic": true,
+          "W04:list_algebra": true,
+          "W04:group_algebra": true,
+          "W04:field_algebra": true
+        },
+        "sandbox_mode": "bwrap",
+        "sandbox_passed": true,
+        "regression_passed": true,
+        "rollback_exact_max_diff": 0.0,
+        "duration_ms": 459.441
+      },
+      {
+        "proposal_id": "growth-cycle-2",
+        "channel_id": "ch_ood_2",
+        "committed": true,
+        "rolled_back": false,
+        "failed_stage": null,
+        "rejection_reason": null,
+        "step0_max_diff": 0.0,
+        "ood_cos_before": -0.003882,
+        "ood_cos_after": 1.0,
+        "ood_gain": 1.003882,
+        "anchor_retention": 0.9999999458501434,
+        "anchor_max_drift": 1.5017125321037383e-08,
+        "lean_checks": {
+          "SolisInvariants.cayleyOrbit_unit_sphere": true,
+          "SolisInvariants.mitosis_zero_coupling_exact": true,
+          "SolisInvariants.nullspace_mitosis_preserves_key": true
+        },
+        "sandbox_mode": "bwrap",
+        "sandbox_passed": true,
+        "regression_passed": true,
+        "rollback_exact_max_diff": 0.0,
+        "duration_ms": 257.765
+      },
+      {
+        "proposal_id": "adv-corrupt-field",
+        "channel_id": "ch_adv_corrupt",
+        "committed": false,
+        "rolled_back": true,
+        "failed_stage": "anchor_retention",
+        "rejection_reason": "anchor_retention=0.000000<0.999900",
+        "step0_max_diff": 0.0,
+        "ood_cos_before": 0.031798,
+        "ood_cos_after": 0.468251,
+        "ood_gain": 0.436453,
+        "anchor_retention": 0.0,
+        "anchor_max_drift": 0.5036365389823914,
+        "lean_checks": {
+          "SolisInvariants.cayleyOrbit_unit_sphere": true,
+          "SolisInvariants.mitosis_zero_coupling_exact": true,
+          "SolisInvariants.nullspace_mitosis_preserves_key": true
+        },
+        "sandbox_mode": "bwrap",
+        "sandbox_passed": true,
+        "regression_passed": false,
+        "rollback_exact_max_diff": 0.0,
+        "duration_ms": 174.372
+      },
+      {
+        "proposal_id": "adv-fail-sandbox",
+        "channel_id": "ch_adv_sandbox",
+        "committed": false,
+        "rolled_back": true,
+        "failed_stage": "sandbox",
+        "rejection_reason": "sandbox_failed:exit_code_1",
+        "step0_max_diff": 0.0,
+        "ood_cos_before": 0.031798,
+        "ood_cos_after": 1.0,
+        "ood_gain": 0.968202,
+        "anchor_retention": 0.9999999396404179,
+        "anchor_max_drift": 1.7329858437165058e-08,
+        "lean_checks": {
+          "SolisInvariants.cayleyOrbit_unit_sphere": true,
+          "SolisInvariants.mitosis_zero_coupling_exact": true,
+          "SolisInvariants.nullspace_mitosis_preserves_key": true
+        },
+        "sandbox_mode": "bwrap",
+        "sandbox_passed": false,
+        "regression_passed": false,
+        "rollback_exact_max_diff": 0.0,
+        "duration_ms": 178.227
+      },
+      {
+        "proposal_id": "adv-fake-lean",
+        "channel_id": "ch_adv_lean",
+        "committed": false,
+        "rolled_back": true,
+        "failed_stage": "lean_gate",
+        "rejection_reason": "theorem_failed:SolisInvariants.does_not_exist_999",
+        "step0_max_diff": 0.0,
+        "ood_cos_before": 0.031798,
+        "ood_cos_after": 1.0,
+        "ood_gain": 0.968202,
+        "anchor_retention": 0.9999999396404179,
+        "anchor_max_drift": 1.7329858437165058e-08,
+        "lean_checks": {
+          "SolisInvariants.cayleyOrbit_unit_sphere": true,
+          "SolisInvariants.mitosis_zero_coupling_exact": true,
+          "SolisInvariants.nullspace_mitosis_preserves_key": true,
+          "SolisInvariants.does_not_exist_999": false
+        },
+        "sandbox_mode": "bwrap",
+        "sandbox_passed": false,
+        "regression_passed": false,
+        "rollback_exact_max_diff": 0.0,
+        "duration_ms": 208.513
+      }
+    ]
+  },
+  "regression_battery": {
+    "all_passed": true,
+    "checks": {
+      "unit_sphere_k64_under_1e6": true,
+      "footprint_under_50_mib": true,
+      "anchor_retention_ge_99_9pct": true,
+      "dark_memory_k8_beats_controls": true,
+      "lean_zero_sorry": true,
+      "within_5s_budget": true
+    },
+    "elapsed_s": 0.1139,
+    "metrics": {
+      "unit_sphere_k64_max_err": 2.980232238769531e-07,
+      "footprint_mib": 0.3808,
+      "anchor_retention": 0.9999999999999999,
+      "dark_memory": {
+        "static_top1": 0.375,
+        "gamma0_k8_top1": 0.2812,
+        "solis_k8_top1": 0.9375
+      },
+      "lean_sorry_hits": []
+    }
+  }
+}
