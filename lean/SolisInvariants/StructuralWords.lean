@@ -187,4 +187,25 @@ theorem w03_field_telescope {R : Type} [SolisField R] (x y z : R) :
     _ = x + 0 + -z := by rw [SolisField.add_left_neg']
     _ = x + -z := by rw [SolisField.add_zero]
 
+/-! ## W04: "Double Involution Cancel" (Self-Inverse Cancellation) -/
+
+/-- W04 reading (`bool_logic`): `!!b = b`. -/
+theorem w04_bool_not_not (b : Bool) : !(!b) = b := by
+  cases b <;> rfl
+
+/-- W04 reading (`list_algebra`): `xs.reverse.reverse = xs`. -/
+theorem w04_list_reverse_reverse {α : Type u} (xs : List α) :
+    xs.reverse.reverse = xs := by
+  exact List.reverse_reverse xs
+
+/-- W04 reading (`group_algebra`): `(a⁻¹)⁻¹ = a`. -/
+theorem w04_group_inv_inv {G : Type u} [SolisGroup G] (a : G) :
+    SolisGroup.inv (SolisGroup.inv a) = a := by
+  exact SolisGroup.inv_inv a
+
+/-- W04 reading (`field_algebra`): `-(-a) = a`. -/
+theorem w04_field_neg_neg {R : Type} [SolisField R] (a : R) :
+    -(-a) = a := by
+  exact SolisField.neg_neg a
+
 end SolisInvariants

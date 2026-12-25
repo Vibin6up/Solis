@@ -1,6 +1,7 @@
 """Solis Core modules (``localrsi.solis``)."""
 
 from localrsi.solis.core import (
+    AblationMode,
     RefinementResult,
     SolisCore,
     SolisCoreConfig,
@@ -44,10 +45,12 @@ from localrsi.solis.vocabulary import (
     create_seed_w01,
     create_seed_w02,
     create_seed_w03,
+    create_seed_w04,
     trajectory_to_platonic_key,
 )
 
 __all__ = [
+    "AblationMode",
     "AnalyticalLaplacian9Pt",
     "DomainReading",
     "HolographicField",
@@ -75,6 +78,7 @@ __all__ = [
     "create_seed_w01",
     "create_seed_w02",
     "create_seed_w03",
+    "create_seed_w04",
     "llg_angular_velocity",
     "platonic_to_bloch",
     "platonic_to_spinors",

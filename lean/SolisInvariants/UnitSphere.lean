@@ -486,4 +486,488 @@ theorem cayleyStep_midpoint_eq {R : Type} [SolisField R] (a s : Vec3 R) :
       _ = s.z + (u.z + u.z) + -u.z + 0 := by rw [hcu, add_right_neg]
       _ = s.z + u.z := by rw [add_zero, add_assoc, add_assoc, add_right_neg, add_zero]
 
+/-! ## Anti-Vacuity: Concrete Rational Model (`SolisRat`), Witnesses & Counterexamples -/
+
+section AntiVacuity
+
+/-- Representation of an exact rational number `num / den` with strictly positive denominator. -/
+structure RatRep where
+  num : Int
+  den : Int
+  den_pos : den > 0
+
+/-- Cross-multiplication equivalence on `RatRep`. -/
+def ratEquiv (a b : RatRep) : Prop :=
+  a.num * b.den = b.num * a.den
+
+private theorem ratEquiv_refl (a : RatRep) : ratEquiv a a := rfl
+
+private theorem ratEquiv_symm {a b : RatRep} (h : ratEquiv a b) : ratEquiv b a := h.symm
+
+private theorem ratEquiv_trans {a b c : RatRep} (hab : ratEquiv a b) (hbc : ratEquiv b c) :
+    ratEquiv a c := by
+  unfold ratEquiv at *
+  have hb_ne : b.den ≠ 0 := by have := b.den_pos; omega
+  have hmul : (a.num * c.den) * b.den = (c.num * a.den) * b.den := by
+    calc
+      (a.num * c.den) * b.den
+        = (a.num * b.den) * c.den := by rw [Int.mul_assoc, Int.mul_comm c.den b.den, ← Int.mul_assoc]
+      _ = (b.num * a.den) * c.den := by rw [hab]
+      _ = (b.num * c.den) * a.den := by rw [Int.mul_assoc, Int.mul_comm a.den c.den, ← Int.mul_assoc]
+      _ = (c.num * b.den) * a.den := by rw [hbc]
+      _ = (c.num * a.den) * b.den := by rw [Int.mul_assoc, Int.mul_comm b.den a.den, ← Int.mul_assoc]
+  exact Int.eq_of_mul_eq_mul_right hb_ne hmul
+
+/-- Concrete exact rational field (self-contained, zero Mathlib dependency). -/
+def SolisRat : Type := Quot ratEquiv
+
+namespace SolisRat
+
+def mkRat (n d : Int) (hd : d > 0) : SolisRat := Quot.mk ratEquiv ⟨n, d, hd⟩
+
+def ofInt (n : Int) : SolisRat := mkRat n 1 (by omega)
+
+def zero : SolisRat := ofInt 0
+def one : SolisRat := ofInt 1
+
+private def repAdd (a b : RatRep) : RatRep :=
+  ⟨a.num * b.den + b.num * a.den, a.den * b.den, Int.mul_pos a.den_pos b.den_pos⟩
+
+private def repNeg (a : RatRep) : RatRep :=
+  ⟨-a.num, a.den, a.den_pos⟩
+
+private def repMul (a b : RatRep) : RatRep :=
+  ⟨a.num * b.num, a.den * b.den, Int.mul_pos a.den_pos b.den_pos⟩
+
+private def repInv (a : RatRep) : RatRep :=
+  if hpos : a.num > 0 then ⟨a.den, a.num, hpos⟩
+  else if hneg : a.num < 0 then ⟨-a.den, -a.num, by omega⟩
+  else ⟨0, 1, by omega⟩
+
+private theorem repAdd_equiv {a a' b b' : RatRep}
+    (ha : ratEquiv a a') (hb : ratEquiv b b') :
+    ratEquiv (repAdd a b) (repAdd a' b') := by
+  unfold ratEquiv repAdd at *
+  dsimp only
+  simp only [Int.add_mul]
+  have h1 : a.num * b.den * (a'.den * b'.den) = a'.num * b'.den * (a.den * b.den) := by
+    calc
+      a.num * b.den * (a'.den * b'.den)
+        = (a.num * a'.den) * (b.den * b'.den) := by
+          simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+      _ = (a'.num * a.den) * (b.den * b'.den) := by rw [ha]
+      _ = a'.num * b'.den * (a.den * b.den) := by
+          simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+  have h2 : b.num * a.den * (a'.den * b'.den) = b'.num * a'.den * (a.den * b.den) := by
+    calc
+      b.num * a.den * (a'.den * b'.den)
+        = (b.num * b'.den) * (a.den * a'.den) := by
+          simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+      _ = (b'.num * b.den) * (a.den * a'.den) := by rw [hb]
+      _ = b'.num * a'.den * (a.den * b.den) := by
+          simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+  rw [h1, h2]
+
+private theorem repNeg_equiv {a a' : RatRep} (ha : ratEquiv a a') :
+    ratEquiv (repNeg a) (repNeg a') := by
+  unfold ratEquiv repNeg at *
+  dsimp only
+  rw [Int.neg_mul, Int.neg_mul, ha]
+
+private theorem repMul_equiv {a a' b b' : RatRep}
+    (ha : ratEquiv a a') (hb : ratEquiv b b') :
+    ratEquiv (repMul a b) (repMul a' b') := by
+  unfold ratEquiv repMul at *
+  dsimp only
+  calc
+    a.num * b.num * (a'.den * b'.den)
+      = (a.num * a'.den) * (b.num * b'.den) := by
+        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+    _ = (a'.num * a.den) * (b'.num * b.den) := by rw [ha, hb]
+    _ = a'.num * b'.num * (a.den * b.den) := by
+        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+
+private theorem repInv_equiv {a a' : RatRep} (ha : ratEquiv a a') :
+    ratEquiv (repInv a) (repInv a') := by
+  unfold ratEquiv repInv at *
+  have hda : a.den > 0 := a.den_pos
+  have hda' : a'.den > 0 := a'.den_pos
+  by_cases h1 : a.num > 0 <;> by_cases h2 : a'.num > 0
+  · simp [h1, h2]
+    rw [Int.mul_comm a.den a'.num, Int.mul_comm a'.den a.num]
+    exact ha.symm
+  · have : a.num * a'.den > 0 := Int.mul_pos h1 hda'
+    have hle : a'.num * a.den ≤ 0 := by
+      have hn : a'.num ≤ 0 := by omega
+      have hmul := Int.mul_le_mul_of_nonneg_right hn (by omega : (0 : Int) ≤ a.den)
+      simpa using hmul
+    omega
+  · have : a'.num * a.den > 0 := Int.mul_pos h2 hda
+    have hle : a.num * a'.den ≤ 0 := by
+      have hn : a.num ≤ 0 := by omega
+      have hmul := Int.mul_le_mul_of_nonneg_right hn (by omega : (0 : Int) ≤ a'.den)
+      simpa using hmul
+    omega
+  · by_cases h3 : a.num < 0 <;> by_cases h4 : a'.num < 0
+    · simp [h1, h2, h3, h4]
+      rw [Int.mul_comm a.den a'.num, Int.mul_comm a'.den a.num]
+      exact ha.symm
+    · have hzero : a'.num = 0 := by omega
+      rw [hzero, Int.zero_mul] at ha
+      have hneg : a.num * a'.den < 0 := Int.mul_neg_of_neg_of_pos h3 hda'
+      omega
+    · have hzero : a.num = 0 := by omega
+      rw [hzero, Int.zero_mul] at ha
+      have hneg : a'.num * a.den < 0 := Int.mul_neg_of_neg_of_pos h4 hda
+      omega
+    · simp [h1, h2, h3, h4]
+
+def add : SolisRat → SolisRat → SolisRat :=
+  Quot.lift
+    (fun a => Quot.lift (fun b => Quot.mk ratEquiv (repAdd a b))
+      (fun _ _ hb => Quot.sound (repAdd_equiv (ratEquiv_refl a) hb)))
+    (fun a a' ha => by
+      funext x
+      refine Quot.inductionOn x (fun b => ?_)
+      exact Quot.sound (repAdd_equiv ha (ratEquiv_refl b)))
+
+def neg : SolisRat → SolisRat :=
+  Quot.lift (fun a => Quot.mk ratEquiv (repNeg a))
+    (fun _ _ ha => Quot.sound (repNeg_equiv ha))
+
+def sub (a b : SolisRat) : SolisRat := add a (neg b)
+
+def mul : SolisRat → SolisRat → SolisRat :=
+  Quot.lift
+    (fun a => Quot.lift (fun b => Quot.mk ratEquiv (repMul a b))
+      (fun _ _ hb => Quot.sound (repMul_equiv (ratEquiv_refl a) hb)))
+    (fun a a' ha => by
+      funext x
+      refine Quot.inductionOn x (fun b => ?_)
+      exact Quot.sound (repMul_equiv ha (ratEquiv_refl b)))
+
+def inv : SolisRat → SolisRat :=
+  Quot.lift (fun a => Quot.mk ratEquiv (repInv a))
+    (fun _ _ ha => Quot.sound (repInv_equiv ha))
+
+def div (a b : SolisRat) : SolisRat := mul a (inv b)
+
+/-- Equivalence extraction on `SolisRat` (used to refute inequalities cleanly). -/
+def ratEq : SolisRat → SolisRat → Prop :=
+  Quot.lift
+    (fun a => Quot.lift (fun b => ratEquiv a b)
+      (fun b b' hb => propext ⟨fun h => ratEquiv_trans h hb, fun h => ratEquiv_trans h (ratEquiv_symm hb)⟩))
+    (fun a a' ha => by
+      funext x
+      refine Quot.inductionOn x (fun b => ?_)
+      exact propext ⟨fun h => ratEquiv_trans (ratEquiv_symm ha) h, fun h => ratEquiv_trans ha h⟩)
+
+private theorem ratEq_refl (x : SolisRat) : ratEq x x :=
+  Quot.inductionOn x (fun a => ratEquiv_refl a)
+
+theorem ratEq_of_eq {x y : SolisRat} (h : x = y) : ratEq x y := by
+  rw [h]
+  exact ratEq_refl y
+
+/-- Strict positivity predicate on `SolisRat`. -/
+def ratPos : SolisRat → Prop :=
+  Quot.lift (fun a => a.num > 0) (fun a b hab => by
+    have hda : a.den > 0 := a.den_pos
+    have hdb : b.den > 0 := b.den_pos
+    apply propext
+    constructor
+    · intro ha
+      have hmul : a.num * b.den > 0 := Int.mul_pos ha hdb
+      rw [hab] at hmul
+      by_cases hb : b.num > 0
+      · exact hb
+      · have hle := Int.mul_le_mul_of_nonneg_right (by omega : b.num ≤ 0) (by omega : (0 : Int) ≤ a.den)
+        simp at hle
+        omega
+    · intro hb
+      have hmul : b.num * a.den > 0 := Int.mul_pos hb hda
+      rw [← hab] at hmul
+      by_cases ha : a.num > 0
+      · exact ha
+      · have hle := Int.mul_le_mul_of_nonneg_right (by omega : a.num ≤ 0) (by omega : (0 : Int) ≤ b.den)
+        simp at hle
+        omega)
+
+/-- Non-negativity predicate on `SolisRat`. -/
+def ratNonneg : SolisRat → Prop :=
+  Quot.lift (fun a => a.num ≥ 0) (fun a b hab => by
+    have hda : a.den > 0 := a.den_pos
+    have hdb : b.den > 0 := b.den_pos
+    apply propext
+    constructor
+    · intro ha
+      have hmul : 0 ≤ a.num * b.den := Int.mul_nonneg (by omega) (by omega)
+      rw [hab] at hmul
+      by_cases hb : b.num ≥ 0
+      · exact hb
+      · have hlt : b.num * a.den < 0 := Int.mul_neg_of_neg_of_pos (by omega) hda
+        omega
+    · intro hb
+      have hmul : 0 ≤ b.num * a.den := Int.mul_nonneg (by omega) (by omega)
+      rw [← hab] at hmul
+      by_cases ha : a.num ≥ 0
+      · exact ha
+      · have hlt : a.num * b.den < 0 := Int.mul_neg_of_neg_of_pos (by omega) hdb
+        omega)
+
+private theorem sq_nonneg (x : SolisRat) : ratNonneg (mul x x) :=
+  Quot.inductionOn x (fun a => by
+    change a.num * a.num ≥ 0
+    by_cases h : 0 ≤ a.num
+    · have := Int.mul_nonneg h h; omega
+    · have hn : 0 ≤ -a.num := by omega
+      have := Int.mul_nonneg hn hn
+      rw [Int.neg_mul_neg] at this
+      omega)
+
+private theorem nonneg_add {x y : SolisRat} (hx : ratNonneg x) (hy : ratNonneg y) :
+    ratNonneg (add x y) := by
+  revert hx hy
+  refine Quot.inductionOn x (fun a => Quot.inductionOn y (fun b hx hy => ?_))
+  change a.num ≥ 0 at hx
+  change b.num ≥ 0 at hy
+  change a.num * b.den + b.num * a.den ≥ 0
+  have h1 : 0 ≤ a.num * b.den := Int.mul_nonneg (by omega) (by have := b.den_pos; omega)
+  have h2 : 0 ≤ b.num * a.den := Int.mul_nonneg (by omega) (by have := a.den_pos; omega)
+  omega
+
+private theorem pos_one_add_nonneg {x : SolisRat} (hx : ratNonneg x) :
+    ratPos (add one x) := by
+  revert hx
+  refine Quot.inductionOn x (fun a hx => ?_)
+  change a.num ≥ 0 at hx
+  change 1 * a.den + a.num * 1 > 0
+  have hda : a.den > 0 := a.den_pos
+  omega
+
+private theorem ne_zero_of_pos {x : SolisRat} (hx : ratPos x) : x ≠ zero := by
+  intro heq
+  have h := ratEq_of_eq heq
+  revert h hx
+  exact Quot.inductionOn x (fun a hpos heq_rep => by
+    change a.num * 1 = 0 * a.den at heq_rep
+    change a.num > 0 at hpos
+    simp at heq_rep
+    omega)
+
+private theorem add_assoc_rat (a b c : SolisRat) : add (add a b) c = add a (add b c) :=
+  Quot.inductionOn a (fun ra => Quot.inductionOn b (fun rb => Quot.inductionOn c (fun rc => by
+    apply Quot.sound
+    unfold ratEquiv repAdd
+    dsimp only
+    simp only [Int.add_mul, Int.mul_add, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm, Int.add_assoc])))
+
+private theorem add_comm_rat (a b : SolisRat) : add a b = add b a :=
+  Quot.inductionOn a (fun ra => Quot.inductionOn b (fun rb => by
+    apply Quot.sound
+    unfold ratEquiv repAdd
+    dsimp only
+    simp only [Int.add_comm, Int.mul_comm]))
+
+private theorem zero_add_rat (a : SolisRat) : add zero a = a :=
+  Quot.inductionOn a (fun ra => by
+    apply Quot.sound
+    unfold ratEquiv repAdd
+    dsimp only
+    simp)
+
+private theorem add_left_neg_rat (a : SolisRat) : add (neg a) a = zero :=
+  Quot.inductionOn a (fun ra => by
+    apply Quot.sound
+    unfold ratEquiv repAdd repNeg
+    dsimp only
+    simp [Int.neg_mul, Int.add_left_neg])
+
+private theorem mul_assoc_rat (a b c : SolisRat) : mul (mul a b) c = mul a (mul b c) :=
+  Quot.inductionOn a (fun ra => Quot.inductionOn b (fun rb => Quot.inductionOn c (fun rc => by
+    apply Quot.sound
+    unfold ratEquiv repMul
+    dsimp only
+    simp only [Int.mul_assoc])))
+
+private theorem mul_comm_rat (a b : SolisRat) : mul a b = mul b a :=
+  Quot.inductionOn a (fun ra => Quot.inductionOn b (fun rb => by
+    apply Quot.sound
+    unfold ratEquiv repMul
+    dsimp only
+    simp only [Int.mul_comm]))
+
+private theorem one_mul_rat (a : SolisRat) : mul one a = a :=
+  Quot.inductionOn a (fun ra => by
+    apply Quot.sound
+    unfold ratEquiv repMul
+    dsimp only
+    simp)
+
+private theorem left_distrib_rat (a b c : SolisRat) : mul a (add b c) = add (mul a b) (mul a c) :=
+  Quot.inductionOn a (fun ra => Quot.inductionOn b (fun rb => Quot.inductionOn c (fun rc => by
+    apply Quot.sound
+    unfold ratEquiv repAdd repMul
+    dsimp only
+    simp only [Int.mul_add, Int.add_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm])))
+
+private theorem div_eq_rat (a b : SolisRat) (hb : b ≠ zero) : mul (div a b) b = a := by
+  revert hb
+  refine Quot.inductionOn a (fun ra => Quot.inductionOn b (fun rb hb => ?_))
+  have hnum_ne : rb.num ≠ 0 := by
+    intro hz
+    apply hb
+    apply Quot.sound
+    change rb.num * 1 = 0 * rb.den
+    simp [hz]
+  apply Quot.sound
+  unfold ratEquiv repMul repInv
+  by_cases hpos : rb.num > 0
+  · simp [hpos]
+    simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+  · have hneg : rb.num < 0 := by omega
+    simp [hpos, hneg]
+    simp only [Int.mul_neg, Int.neg_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]
+
+private theorem one_add_sum_sq_ne_zero_rat (x y z : SolisRat) :
+    add one (add (add (mul x x) (mul y y)) (mul z z)) ≠ zero := by
+  apply ne_zero_of_pos
+  apply pos_one_add_nonneg
+  exact nonneg_add (nonneg_add (sq_nonneg x) (sq_nonneg y)) (sq_nonneg z)
+
+end SolisRat
+
+instance : SolisField SolisRat where
+  add := SolisRat.add
+  sub := SolisRat.sub
+  neg := SolisRat.neg
+  mul := SolisRat.mul
+  div := SolisRat.div
+  zero := SolisRat.zero
+  one := SolisRat.one
+  add_assoc := SolisRat.add_assoc_rat
+  add_comm := SolisRat.add_comm_rat
+  zero_add := SolisRat.zero_add_rat
+  add_left_neg := SolisRat.add_left_neg_rat
+  sub_eq_add_neg := fun _ _ => rfl
+  mul_assoc := SolisRat.mul_assoc_rat
+  mul_comm := SolisRat.mul_comm_rat
+  one_mul := SolisRat.one_mul_rat
+  left_distrib := SolisRat.left_distrib_rat
+  div_eq := SolisRat.div_eq_rat
+  one_add_sum_sq_ne_zero := SolisRat.one_add_sum_sq_ne_zero_rat
+
+/-- Concrete unit spin vector `s0 = (1, 0, 0)` on `S^2` over `SolisRat`. -/
+def witnessS0 : Vec3 SolisRat := ⟨SolisRat.ofInt 1, SolisRat.ofInt 0, SolisRat.ofInt 0⟩
+
+/-- Concrete non-zero rotation vector `a0 = (0, 0, 1)` over `SolisRat`. -/
+def witnessA0 : Vec3 SolisRat := ⟨SolisRat.ofInt 0, SolisRat.ofInt 0, SolisRat.ofInt 1⟩
+
+private theorem rat_eq_mk {n1 d1 n2 d2 : Int} {h1 : d1 > 0} {h2 : d2 > 0}
+    (h : n1 * d2 = n2 * d1) :
+    SolisRat.mkRat n1 d1 h1 = SolisRat.mkRat n2 d2 h2 :=
+  Quot.sound h
+
+private theorem witnessS0_normSq : Vec3.normSq witnessS0 = (1 : SolisRat) := by
+  unfold Vec3.normSq Vec3.dot witnessS0
+  dsimp only
+  apply Quot.sound
+  unfold ratEquiv SolisRat.repAdd SolisRat.repMul
+  rfl
+
+private theorem cayleyStep_witness_eval :
+    cayleyStep witnessA0 witnessS0 = ⟨SolisRat.ofInt 0, SolisRat.ofInt 1, SolisRat.ofInt 0⟩ := by
+  ext <;>
+    unfold cayleyStep witnessA0 witnessS0 Vec3.add Vec3.smul Vec3.cross Vec3.normSq Vec3.dot SolisField.two <;>
+    dsimp only <;>
+    apply Quot.sound <;>
+    unfold ratEquiv SolisRat.repAdd SolisRat.repMul SolisRat.repNeg SolisRat.repInv <;>
+    simp
+
+private theorem witness_zero_ne_one : SolisRat.ofInt 0 ≠ SolisRat.ofInt 1 := by
+  intro h
+  have heq := SolisRat.ratEq_of_eq h
+  change (0 : Int) * 1 = 1 * 1 at heq
+  omega
+
+/-- Rule 2a (non-degenerate witness): `SolisField` is inhabited, `||s0||^2 = 1`,
+    `cayleyStep a0 s0 ≠ s0` (non-trivial 90° rotation), and `||cayleyStep a0 s0||^2 = 1`. -/
+theorem unitSphere_nondegenerate_witness :
+    Vec3.normSq witnessS0 = 1 ∧
+    cayleyStep witnessA0 witnessS0 ≠ witnessS0 ∧
+    Vec3.normSq (cayleyStep witnessA0 witnessS0) = 1 := by
+  refine ⟨witnessS0_normSq, ?_, cayleyStep_unit_sphere witnessA0 witnessS0 witnessS0_normSq⟩
+  intro heq
+  rw [cayleyStep_witness_eval] at heq
+  have hx := congrArg Vec3.x heq
+  exact witness_zero_ne_one hx
+
+private theorem cayleyOrbit_k2_witness_eval :
+    cayleyOrbit (fun _ => witnessA0) 2 witnessS0 =
+      ⟨SolisRat.ofInt (-1), SolisRat.ofInt 0, SolisRat.ofInt 0⟩ := by
+  change cayleyStep witnessA0 (cayleyStep witnessA0 witnessS0) =
+    ⟨SolisRat.ofInt (-1), SolisRat.ofInt 0, SolisRat.ofInt 0⟩
+  rw [cayleyStep_witness_eval]
+  ext <;>
+    unfold cayleyStep witnessA0 Vec3.add Vec3.smul Vec3.cross Vec3.normSq Vec3.dot SolisField.two <;>
+    dsimp only <;>
+    apply Quot.sound <;>
+    unfold ratEquiv SolisRat.repAdd SolisRat.repMul SolisRat.repNeg SolisRat.repInv <;>
+    simp
+
+/-- Rule 2a (multi-step witness): `K = 2` Cayley orbit moves `s0` to `-s0 ≠ s0` on `S^2`. -/
+theorem unitSphere_orbit_k2_witness :
+    Vec3.normSq witnessS0 = 1 ∧
+    cayleyOrbit (fun _ => witnessA0) 2 witnessS0 ≠ witnessS0 ∧
+    Vec3.normSq (cayleyOrbit (fun _ => witnessA0) 2 witnessS0) = 1 := by
+  refine ⟨witnessS0_normSq, ?_, cayleyOrbit_unit_sphere (fun _ => witnessA0) 2 witnessS0 witnessS0_normSq⟩
+  intro heq
+  rw [cayleyOrbit_k2_witness_eval] at heq
+  have hx := congrArg Vec3.x heq
+  have hrep := SolisRat.ratEq_of_eq hx
+  change (-1 : Int) * 1 = 1 * 1 at hrep
+  omega
+
+/-- Non-unit explicit Euler step `s + 2 (a × s)` (used for Rule 2b counterexample). -/
+def eulerStep {R : Type} [SolisField R] (a s : Vec3 R) : Vec3 R :=
+  Vec3.add s (Vec3.smul (two R) (Vec3.cross a s))
+
+/-- Rule 2b (counterexample): explicit Euler step leaves the unit sphere (`normSq = 5 ≠ 1`). -/
+theorem eulerStep_fails_unit_sphere_counterexample :
+    ∃ a s : Vec3 SolisRat, Vec3.normSq s = 1 ∧ Vec3.normSq (eulerStep a s) ≠ 1 := by
+  refine ⟨witnessA0, witnessS0, witnessS0_normSq, ?_⟩
+  intro h
+  have heq : Vec3.normSq (eulerStep witnessA0 witnessS0) = SolisRat.ofInt 5 := by
+    unfold eulerStep witnessA0 witnessS0 Vec3.normSq Vec3.dot Vec3.add Vec3.smul Vec3.cross SolisField.two
+    dsimp only
+    apply Quot.sound
+    unfold ratEquiv SolisRat.repAdd SolisRat.repMul SolisRat.repNeg
+    simp
+  rw [heq] at h
+  have hrep := SolisRat.ratEq_of_eq h
+  change (5 : Int) * 1 = 1 * 1 at hrep
+  omega
+
+/-- Broken Cayley step dropping the `a × (a × s)` term (used for Rule 2b counterexample). -/
+def brokenCayleyStep {R : Type} [SolisField R] (a s : Vec3 R) : Vec3 R :=
+  Vec3.add s (Vec3.smul (two R / ((1 : R) + Vec3.normSq a)) (Vec3.cross a s))
+
+/-- Rule 2b (counterexample): dropping `a × (a × s)` leaves the unit sphere (`normSq = 2 ≠ 1`). -/
+theorem brokenCayleyStep_fails_unit_sphere_counterexample :
+    ∃ a s : Vec3 SolisRat, Vec3.normSq s = 1 ∧ Vec3.normSq (brokenCayleyStep a s) ≠ 1 := by
+  refine ⟨witnessA0, witnessS0, witnessS0_normSq, ?_⟩
+  intro h
+  have heq : Vec3.normSq (brokenCayleyStep witnessA0 witnessS0) = SolisRat.ofInt 2 := by
+    unfold brokenCayleyStep witnessA0 witnessS0 Vec3.normSq Vec3.dot Vec3.add Vec3.smul Vec3.cross SolisField.two
+    dsimp only
+    apply Quot.sound
+    unfold ratEquiv SolisRat.repAdd SolisRat.repMul SolisRat.repNeg SolisRat.repInv
+    simp
+  rw [heq] at h
+  have hrep := SolisRat.ratEq_of_eq h
+  change (2 : Int) * 1 = 1 * 1 at hrep
+  omega
+
+end AntiVacuity
+
 end SolisInvariants

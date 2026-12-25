@@ -542,3 +542,78 @@ def create_seed_w03() -> StructuralWord:
         promoted=False,
         provenance={"source": "Solis Phase 2 Structural Vocabulary", "phase": "phase2-seed"},
     )
+
+
+def create_seed_w04() -> StructuralWord:
+    """Construct seed structural word ``W04: 'Double Involution Cancel'``."""
+    pi = math.pi
+    trajectory = PhaseTrajectory(
+        num_scales=3,
+        num_steps=3,
+        platonic_dim=256,
+        phases=[
+            [0.0, pi, 0.0],
+            [pi / 2.0, -pi / 2.0, pi / 2.0],
+            [pi, 0.0, pi],
+        ],
+    )
+    return StructuralWord(
+        word_id="W04",
+        name="Double involution cancel",
+        description="Self-inverse operator applied twice cancels to identity across domains.",
+        arity=1,
+        step_count=2,
+        trajectory=trajectory,
+        readings={
+            "bool_logic": DomainReading(
+                domain="bool_logic",
+                lhs="not(not(b))",
+                rhs="b",
+                rewrite_steps=[
+                    "case split on Bool",
+                    "not(not(b)) = b",
+                ],
+                lean_theorem="SolisInvariants.w04_bool_not_not",
+                lean_statement="∀ (b : Bool), !(!b) = b",
+                status=VerificationStatus.UNVERIFIED,
+            ),
+            "list_algebra": DomainReading(
+                domain="list_algebra",
+                lhs="rev(rev(xs))",
+                rhs="xs",
+                rewrite_steps=[
+                    "apply List.reverse_reverse",
+                    "rev(rev(xs)) = xs",
+                ],
+                lean_theorem="SolisInvariants.w04_list_reverse_reverse",
+                lean_statement="∀ {α : Type u} (xs : List α), xs.reverse.reverse = xs",
+                status=VerificationStatus.UNVERIFIED,
+            ),
+            "group_algebra": DomainReading(
+                domain="group_algebra",
+                lhs="(a⁻¹)⁻¹",
+                rhs="a",
+                rewrite_steps=[
+                    "apply uniqueness of left inverse to a * a⁻¹ = 1",
+                    "(a⁻¹)⁻¹ = a",
+                ],
+                lean_theorem="SolisInvariants.w04_group_inv_inv",
+                lean_statement="∀ {G : Type u} [SolisGroup G] (a : G), SolisGroup.inv (SolisGroup.inv a) = a",
+                status=VerificationStatus.UNVERIFIED,
+            ),
+            "field_algebra": DomainReading(
+                domain="field_algebra",
+                lhs="-(-a)",
+                rhs="a",
+                rewrite_steps=[
+                    "add a to both sides of -(-a) + (-a) = a + (-a)",
+                    "-(-a) = a",
+                ],
+                lean_theorem="SolisInvariants.w04_field_neg_neg",
+                lean_statement="∀ {R : Type} [SolisField R] (a : R), -(-a) = a",
+                status=VerificationStatus.UNVERIFIED,
+            ),
+        },
+        promoted=False,
+        provenance={"source": "Solis Phase 3 Active Play", "phase": "phase3-seed"},
+    )

@@ -6,4 +6,4 @@ package SolisInvariants where
 
 @[default_target]
 lean_lib SolisInvariants where
-  roots := #[`UnitSphere, `JeffreysContraction, `StructuralWords]
+  roots := #[`UnitSphere, `JeffreysContraction, `StructuralWords, `NullspaceMitosis]

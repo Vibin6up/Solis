@@ -1,5 +1,15 @@
-"""Idle-time self-play and active inquiry (Phase 3).
+"""Idle-time self-play and active inquiry modules."""
 
-Planned modules:
-- ``active_play.py``: Absolute-Zero-style proposer/solver loop sandboxed via PyBubble.
-"""
+from localrsi.dream.active_play import (
+    ActivePlayEngine,
+    DreamProposal,
+    DreamReceipt,
+    build_default_curriculum,
+)
+
+__all__ = [
+    "ActivePlayEngine",
+    "DreamProposal",
+    "DreamReceipt",
+    "build_default_curriculum",
+]
