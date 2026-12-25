@@ -131,6 +131,7 @@ def _eval_arm(
     targets: torch.Tensor,
     static_top1_mask: torch.Tensor,
 ) -> dict[str, float]:
+    mean_phase_var = 0.0
     if arm == "static_procrustes":
         pred = queries
         max_norm_err = 0.0
@@ -199,6 +200,18 @@ def _eval_arm(
         pred = res.refined_key
         max_norm_err = 0.0
         mean_lam = 0.0
+    elif arm == "polyphase_n3_k8":
+        res = core.refine_key(queries, num_steps=8, track_lyapunov=True, n_phases_override=3)
+        pred = res.refined_key
+        max_norm_err = res.trace.overall_max_norm_error if res.trace else 0.0
+        mean_lam = res.trace.mean_lyapunov if res.trace else 0.0
+        mean_phase_var = res.mean_phase_variance
+    elif arm == "polyphase_n3_k16":
+        res = core.refine_key(queries, num_steps=16, track_lyapunov=True, n_phases_override=3)
+        pred = res.refined_key
+        max_norm_err = res.trace.overall_max_norm_error if res.trace else 0.0
+        mean_lam = res.trace.mean_lyapunov if res.trace else 0.0
+        mean_phase_var = res.mean_phase_variance
     else:
         raise ValueError(f"Unknown arm: {arm}")
 
@@ -221,6 +234,7 @@ def _eval_arm(
         "dark_rescue_rate": rescue_rate,
         "max_norm_error": max_norm_err,
         "mean_lyapunov": mean_lam,
+        "mean_phase_variance": mean_phase_var,
     }
 
 
@@ -325,6 +339,7 @@ def run_synthetic_benchmark(args: argparse.Namespace) -> dict[str, object]:
             if not budgets:
                 budgets = {
                     "full_solis": core.budget_summary(num_steps=8),
+                    "polyphase_n3": core.budget_summary(num_steps=8, n_phases=3),
                     "flat_euclidean_ln": SolisCore(
                         SolisCoreConfig(
                             platonic_dim=PLATONIC_DIM_256,
@@ -357,6 +372,12 @@ def run_synthetic_benchmark(args: argparse.Namespace) -> dict[str, object]:
                 ),
                 "ablation_matched_mlp_k16": _eval_arm(
                     "ablation_matched_mlp_k16", mlp_core, dark_queries, targets, static_top1_mask
+                ),
+                "polyphase_n3_k8": _eval_arm(
+                    "polyphase_n3_k8", core, dark_queries, targets, static_top1_mask
+                ),
+                "polyphase_n3_k16": _eval_arm(
+                    "polyphase_n3_k16", core, dark_queries, targets, static_top1_mask
                 ),
             }
 
@@ -469,6 +490,7 @@ def run_synthetic_benchmark(args: argparse.Namespace) -> dict[str, object]:
                 "dark_rescue_rate": float(np.mean([extra_ablation_per_seed[s][arm]["dark_rescue_rate"] for s in extra_ablation_per_seed])),
                 "max_norm_error": float(np.max([extra_ablation_per_seed[s][arm]["max_norm_error"] for s in extra_ablation_per_seed])),
                 "mean_lyapunov": float(np.mean([extra_ablation_per_seed[s][arm]["mean_lyapunov"] for s in extra_ablation_per_seed])),
+                "mean_phase_variance": float(np.mean([extra_ablation_per_seed[s][arm]["mean_phase_variance"] for s in extra_ablation_per_seed])),
             }
         out["ablation_budgets"] = budgets
         out["ablation_aggregate"] = extra_agg

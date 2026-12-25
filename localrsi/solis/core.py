@@ -101,6 +101,49 @@ def spinors_to_platonic(psi: Tensor, norms: Tensor) -> Tensor:
     return torch.stack((re, im), dim=-1).reshape(*psi.shape[:-2], psi.shape[-2] * 4)
 
 
+def _apply_polyphase_spinors(psi: Tensor, n_phases: int, scale: float) -> Tensor:
+    """Expand ``[B, N, 2]`` spinors across ``n_phases`` symmetric phases ``2π p / n_phases``.
+
+    For ``n_phases = 3``, phase offsets are exactly ``0, 2π/3, 4π/3`` applied via
+    a 3-sublattice U(1) fiber perturbation ``scale * sin(phi_p + 2π j / 3)`` so
+    that ``sum_p delta[p, j] == 0`` identically, preserving unit spinor norm
+    ``||psi|| = 1`` while breaking global U(1) gauge invariance to probe attractor
+    basin stability in a single batched pass.
+    """
+    b_sz, n_spinors, _ = psi.shape
+    phis = (2.0 * math.pi / float(n_phases)) * torch.arange(
+        n_phases, device=psi.device, dtype=torch.float32
+    )
+    idx = torch.arange(n_spinors, device=psi.device, dtype=torch.float32)
+    delta = float(scale) * torch.sin(phis.unsqueeze(1) + (2.0 * math.pi / 3.0) * idx.unsqueeze(0))
+    fac = torch.polar(torch.ones_like(delta), delta).to(torch.complex64)
+    expanded = psi.unsqueeze(1) * fac.unsqueeze(0).unsqueeze(-1)
+    return expanded.reshape(b_sz * n_phases, n_spinors, 2).contiguous()
+
+
+def _aggregate_polyphase_outputs(
+    refined_all: Tensor,
+    bloch_all: Tensor,
+    orig_key_norm: Tensor,
+    batch_flat: int,
+    n_phases: int,
+    platonic_dim: int,
+    num_spinors: int,
+    eps: float,
+) -> tuple[Tensor, Tensor, Tensor, float]:
+    """Compute cross-phase variance uncertainty and aggregate phase-mean outputs."""
+    out_p = refined_all.reshape(batch_flat, n_phases, platonic_dim)
+    out_n = F.normalize(out_p, dim=-1, eps=eps)
+    phase_var = ((out_n - out_n.mean(dim=1, keepdim=True)) ** 2).sum(dim=-1).mean(dim=-1)
+    agg = out_p.mean(dim=1)
+    agg_norm = torch.linalg.vector_norm(agg, ord=2, dim=-1, keepdim=True)
+    agg = agg * (orig_key_norm / torch.clamp(agg_norm, min=eps))
+
+    bloch_p = bloch_all.reshape(batch_flat, n_phases, num_spinors, 3)
+    bloch_agg = F.normalize(bloch_p.mean(dim=1), dim=-1, eps=eps)
+    return agg, bloch_agg, phase_var, float(phase_var.mean().item())
+
+
 class AblationMode(str, Enum):
     """Matched-budget single-mechanism ablation toggles for ``SolisCore``."""
 
@@ -136,10 +179,18 @@ class SolisCoreConfig:
     ablation_mode: AblationMode = AblationMode.NONE
     mlp_train_steps: int = 80
     mlp_lr: float = 3e-3
+    n_phases: int = 1
+    phase_perturb_scale: float = 0.35
 
     def __post_init__(self) -> None:
         if not isinstance(self.ablation_mode, AblationMode):
             self.ablation_mode = AblationMode(self.ablation_mode)
+        if self.n_phases < 1:
+            raise ValueError(f"n_phases must be >= 1, got {self.n_phases}.")
+        if self.phase_perturb_scale < 0.0:
+            raise ValueError(
+                f"phase_perturb_scale must be >= 0, got {self.phase_perturb_scale}."
+            )
         if self.platonic_dim <= 0 or self.platonic_dim % 4 != 0:
             raise ValueError(
                 f"platonic_dim must be a positive multiple of 4, got {self.platonic_dim}."
@@ -161,6 +212,9 @@ class RefinementResult:
     trace: LyapunovTrace | None
     num_steps: int
     latency_ms: float
+    phase_variance: Tensor | None = None
+    mean_phase_variance: float = 0.0
+    n_phases: int = 1
 
 
 class SolisCore(nn.Module):
@@ -474,6 +528,7 @@ class SolisCore(nn.Module):
         alpha_override: float | None = None,
         use_fast_path: bool = True,
         ablation_override: AblationMode | str | None = None,
+        n_phases_override: int | None = None,
     ) -> RefinementResult:
         """Loop ``K`` exact ``fp32`` Cayley + residual SU(2) spinor LLG steps (or ablation)."""
         if key.dtype != torch.float32:
@@ -482,6 +537,10 @@ class SolisCore(nn.Module):
             raise ValueError(f"Expected last dim {self.platonic_dim}, got {key.shape[-1]}.")
 
         cfg = self.config
+        eff_n_phases = int(cfg.n_phases if n_phases_override is None else n_phases_override)
+        if eff_n_phases < 1:
+            raise ValueError(f"n_phases must be >= 1, got {eff_n_phases}.")
+        phase_scale = float(cfg.phase_perturb_scale)
         mode = (
             cfg.ablation_mode
             if ablation_override is None
@@ -542,6 +601,17 @@ class SolisCore(nn.Module):
                 trace=None,
                 num_steps=0,
                 latency_ms=(time.perf_counter_ns() - t0_ns) / 1_000_000.0,
+                phase_variance=(
+                    torch.zeros((), device=key.device, dtype=torch.float32)
+                    if (eff_n_phases > 1 and single)
+                    else (
+                        torch.zeros(lead, device=key.device, dtype=torch.float32)
+                        if eff_n_phases > 1
+                        else None
+                    )
+                ),
+                mean_phase_variance=0.0,
+                n_phases=eff_n_phases,
             )
 
         if mode == AblationMode.NO_HOLOGRAPHIC_MLP:
@@ -555,13 +625,35 @@ class SolisCore(nn.Module):
             sqrt_d = math.sqrt(float(self.platonic_dim))
             with torch.no_grad():
                 orig_norm = torch.linalg.vector_norm(x_2d, ord=2, dim=-1, keepdim=True)
-                x_cur = x_2d / torch.clamp(orig_norm, min=eps)
+                if eff_n_phases > 1:
+                    psi_0, norms_0 = platonic_to_spinors(x_2d, eps=eps)
+                    psi_p = _apply_polyphase_spinors(psi_0, eff_n_phases, phase_scale)
+                    norms_p = norms_0.unsqueeze(1).expand(-1, eff_n_phases, -1).reshape(
+                        batch_flat * eff_n_phases, self.num_spinors
+                    )
+                    x_in = spinors_to_platonic(psi_p, norms_p)
+                    run_norm = orig_norm.unsqueeze(1).expand(-1, eff_n_phases, -1).reshape(
+                        batch_flat * eff_n_phases, 1
+                    )
+                else:
+                    x_in = x_2d
+                    run_norm = orig_norm
+                x_cur = x_in / torch.clamp(run_norm, min=eps)
                 for _ in range(steps):
                     delta = self.mlp_fc2(F.gelu(self.mlp_fc1(x_cur)))
                     x_cur = self.mlp_ln(x_cur + dt * delta) / sqrt_d
-                refined_2d = x_cur * orig_norm
-                psi_out, _ = platonic_to_spinors(refined_2d, eps=eps)
-                bloch_out = spinors_to_bloch(psi_out).reshape(*lead, self.num_spinors, 3)
+                refined_all = x_cur * run_norm
+                psi_out, _ = platonic_to_spinors(refined_all, eps=eps)
+                bloch_all = spinors_to_bloch(psi_out)
+                if eff_n_phases > 1:
+                    refined_2d, bloch_2d, p_var, mean_pv = _aggregate_polyphase_outputs(
+                        refined_all, bloch_all, orig_norm, batch_flat, eff_n_phases,
+                        self.platonic_dim, self.num_spinors, eps,
+                    )
+                    p_var_out: Tensor | None = p_var.squeeze(0) if single else p_var.reshape(*lead)
+                else:
+                    refined_2d, bloch_2d, p_var_out, mean_pv = refined_all, bloch_all, None, 0.0
+                bloch_out = bloch_2d.reshape(*lead, self.num_spinors, 3)
                 refined = refined_2d.reshape(*lead, self.platonic_dim)
                 if single:
                     refined = refined.squeeze(0)
@@ -572,6 +664,9 @@ class SolisCore(nn.Module):
                 trace=None,
                 num_steps=steps,
                 latency_ms=(time.perf_counter_ns() - t0_ns) / 1_000_000.0,
+                phase_variance=p_var_out,
+                mean_phase_variance=mean_pv,
+                n_phases=eff_n_phases,
             )
 
         if self.holographic is None or self.kagome is None:
@@ -585,8 +680,23 @@ class SolisCore(nn.Module):
             sqrt_d = math.sqrt(float(self.platonic_dim))
             with torch.no_grad():
                 orig_norm = torch.linalg.vector_norm(x_2d, ord=2, dim=-1, keepdim=True)
-                x0 = x_2d
-                x_cur = x_2d
+                if eff_n_phases > 1:
+                    psi_0, norms_0 = platonic_to_spinors(x_2d, eps=eps)
+                    psi_p = _apply_polyphase_spinors(psi_0, eff_n_phases, phase_scale)
+                    norms_p = norms_0.unsqueeze(1).expand(-1, eff_n_phases, -1).reshape(
+                        batch_flat * eff_n_phases, self.num_spinors
+                    )
+                    x_run = spinors_to_platonic(psi_p, norms_p)
+                    run_norm = orig_norm.unsqueeze(1).expand(-1, eff_n_phases, -1).reshape(
+                        batch_flat * eff_n_phases, 1
+                    )
+                    run_b = batch_flat * eff_n_phases
+                else:
+                    x_run = x_2d
+                    run_norm = orig_norm
+                    run_b = batch_flat
+                x0 = x_run
+                x_cur = x_run
                 f_eff_t = self._effective_field_matrix(x_2d.device).T.contiguous()
                 w_kag = (
                     self.kagome.dense_coupling_matrix().to(device=x_2d.device, dtype=torch.float32)
@@ -599,22 +709,31 @@ class SolisCore(nn.Module):
                     k_hat = z / torch.clamp(z_norm, min=eps)
                     z_mem = k_hat @ f_eff_t
                     x_mem_raw = torch.stack((z_mem.real, z_mem.imag), dim=-1).reshape(
-                        batch_flat, self.platonic_dim
+                        run_b, self.platonic_dim
                     ).to(torch.float32)
                     x_mem_norm = torch.linalg.vector_norm(x_mem_raw, ord=2, dim=-1, keepdim=True)
-                    x_mem = x_mem_raw * (orig_norm / torch.clamp(x_mem_norm, min=eps))
+                    x_mem = x_mem_raw * (run_norm / torch.clamp(x_mem_norm, min=eps))
                     drive = g_holo * (x_mem - x_cur) + g_anchor * (x0 - x_cur)
                     if w_kag is not None:
-                        x_blocks = x_cur.reshape(batch_flat, self.num_spinors, 4)
+                        x_blocks = x_cur.reshape(run_b, self.num_spinors, 4)
                         kag_upd = torch.matmul(w_kag, x_blocks[:, :n_kag, :])
-                        drive_blocks = drive.reshape(batch_flat, self.num_spinors, 4)
+                        drive_blocks = drive.reshape(run_b, self.num_spinors, 4)
                         drive_blocks[:, :n_kag, :] = drive_blocks[:, :n_kag, :] + g_kagome * kag_upd
-                        drive = drive_blocks.reshape(batch_flat, self.platonic_dim)
+                        drive = drive_blocks.reshape(run_b, self.platonic_dim)
                     x_next = F.layer_norm(x_cur + dt * drive, (self.platonic_dim,))
-                    x_cur = x_next * (orig_norm / sqrt_d)
+                    x_cur = x_next * (run_norm / sqrt_d)
                 psi_out, _ = platonic_to_spinors(x_cur, eps=eps)
-                bloch_out = spinors_to_bloch(psi_out).reshape(*lead, self.num_spinors, 3)
-                refined = x_cur.reshape(*lead, self.platonic_dim)
+                bloch_all = spinors_to_bloch(psi_out)
+                if eff_n_phases > 1:
+                    refined_2d, bloch_2d, p_var, mean_pv = _aggregate_polyphase_outputs(
+                        x_cur, bloch_all, orig_norm, batch_flat, eff_n_phases,
+                        self.platonic_dim, self.num_spinors, eps,
+                    )
+                    p_var_out = p_var.squeeze(0) if single else p_var.reshape(*lead)
+                else:
+                    refined_2d, bloch_2d, p_var_out, mean_pv = x_cur, bloch_all, None, 0.0
+                bloch_out = bloch_2d.reshape(*lead, self.num_spinors, 3)
+                refined = refined_2d.reshape(*lead, self.platonic_dim)
                 if single:
                     refined = refined.squeeze(0)
                     bloch_out = bloch_out.squeeze(0)
@@ -624,10 +743,14 @@ class SolisCore(nn.Module):
                 trace=None,
                 num_steps=steps,
                 latency_ms=(time.perf_counter_ns() - t0_ns) / 1_000_000.0,
+                phase_variance=p_var_out,
+                mean_phase_variance=mean_pv,
+                n_phases=eff_n_phases,
             )
 
         if (
             use_fast_path
+            and eff_n_phases == 1
             and mode in (AblationMode.NONE, AblationMode.NO_PRECESSION, AblationMode.NO_DAMPING)
             and key.device.type == "cpu"
             and batch_flat == 1
@@ -667,7 +790,18 @@ class SolisCore(nn.Module):
         t0_ns = time.perf_counter_ns()
 
         with torch.no_grad():
-            psi, norms = platonic_to_spinors(x_2d, eps=eps)
+            psi_base, norms_base = platonic_to_spinors(x_2d, eps=eps)
+            orig_key_norm = torch.linalg.vector_norm(x_2d, ord=2, dim=-1, keepdim=True)
+            if eff_n_phases > 1:
+                psi = _apply_polyphase_spinors(psi_base, eff_n_phases, phase_scale)
+                norms = norms_base.unsqueeze(1).expand(-1, eff_n_phases, -1).reshape(
+                    batch_flat * eff_n_phases, self.num_spinors
+                ).contiguous()
+                run_batch = batch_flat * eff_n_phases
+            else:
+                psi = psi_base
+                norms = norms_base
+                run_batch = batch_flat
             norms_cur = norms.clone()
             orig_total_norm = torch.linalg.vector_norm(norms, ord=2, dim=-1, keepdim=True)
             s = spinors_to_bloch(psi)
@@ -685,12 +819,12 @@ class SolisCore(nn.Module):
             tracker = LyapunovTracker(dt=dt, tol=1e-6) if track_lyapunov else None
 
             for _ in range(steps):
-                z = psi.reshape(batch_flat, self.complex_dim)
+                z = psi.reshape(run_batch, self.complex_dim)
                 z_norm = torch.linalg.vector_norm(z, ord=2, dim=-1, keepdim=True)
                 k_hat = z / torch.clamp(z_norm, min=eps)
 
                 z_mem = k_hat @ f_eff_t
-                psi_mem = z_mem.reshape(batch_flat, self.num_spinors, 2)
+                psi_mem = z_mem.reshape(run_batch, self.num_spinors, 2)
                 mem_norms = torch.linalg.vector_norm(psi_mem, ord=2, dim=-1)
                 psi_mem_hat = psi_mem / torch.clamp(mem_norms.unsqueeze(-1), min=eps)
 
@@ -728,12 +862,20 @@ class SolisCore(nn.Module):
                 s = s_next
                 psi = psi_next
 
-            refined_2d = spinors_to_platonic(psi, norms_cur)
+            refined_all = spinors_to_platonic(psi, norms_cur)
+            if eff_n_phases > 1:
+                refined_2d, bloch_2d, p_var, mean_pv = _aggregate_polyphase_outputs(
+                    refined_all, s, orig_key_norm, batch_flat, eff_n_phases,
+                    self.platonic_dim, self.num_spinors, eps,
+                )
+                p_var_out: Tensor | None = p_var.squeeze(0) if single else p_var.reshape(*lead)
+            else:
+                refined_2d, bloch_2d, p_var_out, mean_pv = refined_all, s, None, 0.0
             trace = tracker.finalize() if tracker is not None else None
 
         latency_ms = (time.perf_counter_ns() - t0_ns) / 1_000_000.0
         refined = refined_2d.reshape(*lead, self.platonic_dim)
-        bloch_out = s.reshape(*lead, self.num_spinors, 3)
+        bloch_out = bloch_2d.reshape(*lead, self.num_spinors, 3)
         if single:
             refined = refined.squeeze(0)
             bloch_out = bloch_out.squeeze(0)
@@ -744,6 +886,9 @@ class SolisCore(nn.Module):
             trace=trace,
             num_steps=steps,
             latency_ms=latency_ms,
+            phase_variance=p_var_out,
+            mean_phase_variance=mean_pv,
+            n_phases=eff_n_phases,
         )
 
     def refine_from_bus(
@@ -762,6 +907,7 @@ class SolisCore(nn.Module):
         target_dev = torch.device(device) if device is not None else self._ez.device
         if (
             target_dev.type == "cpu"
+            and self.config.n_phases == 1
             and self.config.ablation_mode in (AblationMode.NONE, AblationMode.NO_PRECESSION, AblationMode.NO_DAMPING)
             and not track_lyapunov
             and self.config.norm_blend == 0.0
@@ -826,10 +972,11 @@ class SolisCore(nn.Module):
             total += b.numel() * b.element_size()
         return total
 
-    def budget_summary(self, num_steps: int = 8) -> dict[str, Any]:
+    def budget_summary(self, num_steps: int = 8, n_phases: int | None = None) -> dict[str, Any]:
         """Return parameter, memory, and analytical FLOP budget for this mode."""
         mem_b = self.memory_bytes()
         mode = self.config.ablation_mode
+        eff_phases = int(self.config.n_phases if n_phases is None else n_phases)
         d = self.platonic_dim
         c = self.complex_dim
         n_s = self.num_spinors
@@ -838,15 +985,16 @@ class SolisCore(nn.Module):
             flops = 0
         elif mode == AblationMode.NO_HOLOGRAPHIC_MLP:
             # 2 linear layers (2 * 2 * d * h) + GELU + LayerNorm per step
-            flops = num_steps * (4 * d * self.mlp_hidden_dim + 8 * d)
+            flops = eff_phases * num_steps * (4 * d * self.mlp_hidden_dim + 8 * d)
         elif mode == AblationMode.FLAT_EUCLIDEAN_LN:
             # Complex matvec (8 * c^2) + kagome (4 * 2 * n_k^2) + LayerNorm per step
-            flops = num_steps * (8 * c * c + 8 * n_k * n_k + 8 * d)
+            flops = eff_phases * num_steps * (8 * c * c + 8 * n_k * n_k + 8 * d)
         else:
             # Complex matvec (8 * c^2) + kagome (3 * 2 * n_k^2) + SU(2)/SO(3) Cayley (~80/spinor)
-            flops = num_steps * (8 * c * c + 6 * n_k * n_k + 80 * n_s)
+            flops = eff_phases * num_steps * (8 * c * c + 6 * n_k * n_k + 80 * n_s)
         return {
             "ablation_mode": mode.value,
+            "n_phases": eff_phases,
             "memory_bytes": int(mem_b),
             "memory_mib": round(mem_b / (1024 * 1024), 4),
             "float32_equiv_params": int(mem_b // 4),
